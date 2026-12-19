@@ -1,0 +1,57 @@
+---
+/** MOCKUP index: links to the three home page mockups. Hidden page (noindex). */
+import BaseLayout from '@layouts/BaseLayout.astro';
+const mocks = [
+  { href: '/mock/a/', t: 'A. One-scroll story', d: 'Everything on one page. On a laptop, your name and a chapter list stay put on the left while the story scrolls on the right.' },
+  { href: '/mock/b/', t: 'B. A tour across pages', d: 'The home page offers one route, “Start the tour”: four short stops, one per page, each with a “Next stop” button.' },
+  { href: '/mock/c/', t: 'C. Hybrid', d: 'A guided story on the home page (the live system told in four steps as you scroll, then two projects), with the full list at the end.' },
+];
+---
+
+<BaseLayout title="Home page mockups" noindex>
+  <section class="container wrap">
+    <h1>Home page mockups</h1>
+    <p>Try each on your laptop and phone. Click a project title to see it glide into its page.</p>
+    <ul>
+      {
+        mocks.map((m) => (
+          <li>
+            <a href={m.href}>{m.t}</a>
+            <span>{m.d}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  .wrap {
+    display: grid;
+    gap: var(--s-5);
+    max-width: 760px;
+    padding-block: var(--s-8);
+  }
+  h1 {
+    font-size: var(--t-3xl);
+  }
+  p,
+  span {
+    color: var(--muted);
+  }
+  ul {
+    display: grid;
+    gap: var(--s-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    gap: var(--s-1);
+  }
+  a {
+    font-size: var(--t-xl);
+    color: var(--fg);
+  }
+</style>

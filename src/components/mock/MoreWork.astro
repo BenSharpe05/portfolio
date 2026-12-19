@@ -1,0 +1,111 @@
+---
+/**
+ * MOCKUP ONLY. The smaller projects, as slim rows: scope, title and headline number.
+ * Deliberately quieter than the chapters, so coursework doesn't weigh as much as the live system.
+ */
+import { getEntry, getCollection } from 'astro:content';
+import { restOrder } from './journey';
+const rest = await Promise.all(restOrder.map((s) => getEntry('projects', s)));
+const now = (await getCollection('projects', ({ data }) => data.status === 'in-progress')).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const scopeOf = (t: string) => (t === 'University' ? 'University coursework' : t === 'School' ? 'School project' : t);
+---
+
+<ul class="rows">
+  {
+    rest.map(
+      (p) =>
+        p && (
+          <li >
+            <a href={`/work/${p.id}/`}>
+              <span class="sc mono">
+                {scopeOf(p.data.type)} · {p.data.year}
+              </span>
+              <span class="tt" style={`view-transition-name: t-${p.id}`}>
+                {p.data.title}
+              </span>
+              {p.data.stat && (
+                <span class="st">
+                  <b>{p.data.stat.value}</b> {p.data.stat.label}
+                </span>
+              )}
+              <span class="ar" aria-hidden="true">
+                →
+              </span>
+            </a>
+          </li>
+        ),
+    )
+  }
+</ul>
+<p class="now">
+  <span class="mono">Currently working on</span>
+  {now.map((p) => p.data.title).join(' · ')}
+</p>
+
+<style>
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+  .rows a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px var(--s-4);
+    align-items: center;
+    min-height: 44px;
+    padding: var(--s-4) var(--s-2);
+    border-bottom: 1px solid var(--line);
+    color: var(--fg);
+    text-decoration: none;
+    transition: background-color var(--dur) var(--ease-out);
+  }
+  .rows a:hover,
+  .rows a:focus-visible {
+    background: var(--raise);
+  }
+  .sc {
+    grid-column: 1;
+    font-size: var(--t-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .tt {
+    grid-column: 1;
+    font-size: var(--t-lg);
+    font-weight: 500;
+    width: fit-content;
+  }
+  .st {
+    grid-column: 1;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .st b {
+    font-weight: 500;
+    color: var(--fg);
+  }
+  .ar {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    transition: transform var(--dur) var(--ease-out);
+  }
+  .rows a:hover .ar {
+    transform: translateX(4px);
+  }
+  .now {
+    display: grid;
+    gap: var(--s-1);
+    margin-top: var(--s-5);
+    color: var(--muted);
+  }
+  .now .mono {
+    font-size: var(--t-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+</style>

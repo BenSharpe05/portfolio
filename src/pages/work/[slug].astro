@@ -50,7 +50,7 @@ const parts = data.demo ? demoFor(data.demo.kind, project.id) : undefined;
     <header class="container head">
       <a class="back" href="/#projects"><span aria-hidden="true">←</span> All projects</a>
       <p class="eyebrow">{data.type} · {data.year}</p>
-      <h1>{data.title}</h1>
+      <h1 style={`view-transition-name: t-${project.id}`}>{data.title}</h1>
       <p class="intro">{data.intro ?? data.outcome}</p>
       {
         data.client && (

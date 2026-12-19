@@ -1,0 +1,215 @@
+---
+/**
+ * MOCKUP C (hybrid): a guided story on the home page, with the full project list at
+ * the end and a "Skip to all projects" link at the top. Hidden page (noindex).
+ */
+import '@components/mock/motion.css';
+import { getEntry } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Button from '@components/Button.astro';
+import ProjectIndex from '@components/ProjectIndex.astro';
+import Scope from '@components/mock/Scope.astro';
+import CollinsonStory from '@components/mock/CollinsonStory.astro';
+import Feature from '@components/mock/Feature.astro';
+import PlayOnView from '@components/mock/PlayOnView.astro';
+import { chapters } from '@components/mock/journey';
+
+const [live, interview, uni] = chapters as [(typeof chapters)[0], (typeof chapters)[0], (typeof chapters)[0]];
+const cc = (await getEntry('projects', live.slug))!;
+---
+
+<BaseLayout title="Mockup C: guided story + full list" noindex>
+  <div class="mock-progress" aria-hidden="true"></div>
+
+  <section class="container hero">
+    <p class="who">
+      <strong>Ben Sharpe</strong>
+      <span class="mono">AI Engineer · Final-year student, graduating 2027 · Edinburgh</span>
+    </p>
+    <h1>My AI system saves a tile business 10 hours of admin a week.</h1>
+    <p class="sub">Here’s that system, then two more projects, in about a minute of scrolling.</p>
+    <p class="cue">
+      <span class="mono" aria-hidden="true">↓</span> Scroll to start
+      <a class="skip" href="#projects">or skip to all projects</a>
+    </p>
+  </section>
+
+  <!-- Chapter 1: the live system gets a whole band and the most space -->
+  <section class="band ch1" aria-labelledby="ch1">
+    <div class="container">
+      <p class="chap mono">Chapter 1 of 3</p>
+      <div class="ch1-head">
+        <Scope text={live.scope} live big />
+        <h2 id="ch1"><a href={`/work/${cc.id}/`} style={`view-transition-name: t-${cc.id}`}>{cc.data.title}</a></h2>
+        <p class="line">{live.line}</p>
+      </div>
+      <CollinsonStory variant="sticky" />
+      <dl class="big-nums">
+        {
+          cc.data.stats.map((s) => (
+            <div>
+              <dd>{s.value}</dd>
+              <dt>{s.label}</dt>
+            </div>
+          ))
+        }
+      </dl>
+      <Button href={`/work/${cc.id}/`}>See the whole project <span aria-hidden="true">→</span></Button>
+    </div>
+  </section>
+
+  <section class="container chapter" aria-label="Chapter 2">
+    <p class="chap mono">Chapter 2 of 3</p>
+    <Feature chapter={interview} />
+  </section>
+
+  <section class="container chapter" aria-label="Chapter 3">
+    <p class="chap mono">Chapter 3 of 3</p>
+    <Feature chapter={uni} flip />
+  </section>
+
+  <section class="container about" aria-labelledby="about-line">
+    <p class="chap mono">About me</p>
+    <h2 id="about-line">I build what solves the problem. Usually, that’s AI.</h2>
+    <p class="line">Final-year Computer Science (AI) student at Heriot-Watt, looking for graduate AI roles from summer 2027.</p>
+    <div class="cta">
+      <Button href="/about/" variant="ghost">More about me</Button>
+      <Button href="/cv/" variant="ghost">View CV</Button>
+    </div>
+  </section>
+
+  <div class="band list">
+    <div class="container">
+      <p class="chap mono">Everything else</p>
+      <ProjectIndex />
+    </div>
+  </div>
+  <PlayOnView />
+</BaseLayout>
+
+<style>
+  .hero {
+    display: grid;
+    gap: var(--s-5);
+    min-height: min(78vh, 720px);
+    align-content: center;
+    padding-block: var(--s-7);
+  }
+  .who {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .who strong {
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+  }
+  .who span,
+  .chap {
+    font-size: var(--t-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    max-width: 20ch;
+    font-size: var(--t-4xl);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+  }
+  .sub,
+  .line {
+    max-width: 48ch;
+    font-size: var(--t-lg);
+    color: var(--muted);
+  }
+  .cue {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+    font-size: var(--t-sm);
+  }
+  .skip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted);
+  }
+  .band {
+    background: var(--surface);
+  }
+  .ch1 {
+    padding-block: var(--s-8);
+  }
+  .ch1 .container {
+    display: grid;
+    gap: var(--s-7);
+    justify-items: start;
+  }
+  .ch1 .container > :global(.story) {
+    width: 100%;
+  }
+  .ch1-head {
+    display: grid;
+    gap: var(--s-4);
+    justify-items: start;
+  }
+  .ch1 h2 {
+    font-size: var(--t-display);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-tight);
+    margin-left: var(--display-inset);
+  }
+  .ch1 h2 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .big-nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-6);
+    margin: 0;
+  }
+  .big-nums div {
+    display: grid;
+    gap: 2px;
+    padding-left: var(--s-4);
+    border-left: 1px solid var(--muted);
+  }
+  .big-nums dd {
+    margin: 0;
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+  }
+  .big-nums dt {
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .chapter {
+    display: grid;
+    gap: var(--s-5);
+    padding-block: var(--s-9) 0;
+  }
+  .about {
+    display: grid;
+    gap: var(--s-4);
+    justify-items: start;
+    padding-block: var(--s-9);
+  }
+  .about h2 {
+    max-width: 22ch;
+    font-size: var(--t-3xl);
+    line-height: var(--lh-tight);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+  .list {
+    padding-block: var(--s-7) var(--s-8);
+  }
+</style>

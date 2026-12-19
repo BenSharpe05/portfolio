@@ -1,0 +1,21 @@
+---
+/**
+ * MOCKUP ONLY. Plays a preview picture once when it scrolls into view, by adding the
+ * `play` class the previews already listen for. Nothing replays while the visitor is idle.
+ */
+---
+
+<script>
+  const els = document.querySelectorAll<HTMLElement>('[data-play-on-view]');
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.classList.add('play');
+        io.unobserve(e.target);
+      }
+    },
+    { threshold: 0.5 },
+  );
+  els.forEach((el) => io.observe(el));
+</script>

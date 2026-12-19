@@ -1,0 +1,179 @@
+---
+/**
+ * MOCKUP ONLY. The Collinson system told in four steps as the visitor scrolls.
+ * `sticky` (wide screens): the steps scroll past on the left while one picture stays put
+ * on the right and changes to match the step in view (a wipe, driven by scrolling).
+ * `stacked` (and every phone): each step has its own picture, which wipes in as it arrives.
+ */
+import StoryPic from './StoryPic.astro';
+interface Props {
+  variant?: 'sticky' | 'stacked';
+}
+const { variant = 'sticky' } = Astro.props;
+const steps = [
+  { t: 'A supplier emails an order.', d: 'Staff forward it to the system. Nobody types it in.' },
+  { t: 'The AI reads it.', d: 'A model trained on this company’s own order layouts pulls out every field, and says how sure it is of each.' },
+  { t: 'Unsure? A person checks.', d: 'Anything under 90% sure is flagged for a person, so the AI never guesses.' },
+  { t: 'It lands in the planning app.', d: 'Delivery dates are worked out, and the order appears where 15+ staff plan their week.' },
+] as const;
+---
+
+<div class:list={['story', variant]} data-story>
+  <ol class="steps">
+    {
+      steps.map((s, i) => (
+        <li class="step" data-step={i}>
+          <span class="n mono">0{i + 1}</span>
+          <div class="words">
+            <h3>{s.t}</h3>
+            <p>{s.d}</p>
+          </div>
+          <div class="inline wipe" data-play-on-view={i === 1 ? '' : undefined}>
+            <StoryPic n={(i + 1) as 1 | 2 | 3 | 4} />
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  {
+    variant === 'sticky' && (
+      <div class="stage" aria-hidden="true">
+        <div class="frame">
+          {steps.map((_, i) => (
+            <div class:list={['layer', { on: i === 0 }]} data-layer={i}>
+              <StoryPic n={(i + 1) as 1 | 2 | 3 | 4} />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .steps {
+    display: grid;
+    gap: var(--s-7);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: var(--s-2) var(--s-4);
+  }
+  .n {
+    padding-top: 4px;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  h3 {
+    font-size: var(--t-2xl);
+    font-weight: 500;
+    line-height: var(--lh-snug);
+  }
+  .words p {
+    max-width: 44ch;
+    margin-top: var(--s-2);
+    color: var(--muted);
+  }
+  .inline {
+    grid-column: 2;
+    margin-top: var(--s-3);
+  }
+  .stage {
+    display: none;
+  }
+
+  @media (min-width: 900px) {
+    .stacked .step {
+      grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.1fr);
+      align-items: center;
+    }
+    .stacked .inline {
+      grid-column: 3;
+      margin: 0;
+    }
+    .sticky {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--s-8);
+    }
+    .sticky .steps {
+      gap: 0;
+    }
+    .sticky .step {
+      min-height: 52vh;
+      align-content: center;
+    }
+    .sticky .step:first-child {
+      min-height: 50vh;
+      align-content: start;
+    }
+    .sticky .inline {
+      display: none;
+    }
+    .sticky .step h3,
+    .sticky .step .n {
+      color: var(--muted);
+      transition: color var(--dur-slow) var(--ease-out);
+    }
+    .sticky .step.on h3,
+    .sticky .step.on .n {
+      color: var(--fg);
+    }
+    .stage {
+      display: block;
+      position: sticky;
+      top: 22vh;
+      align-self: start;
+    }
+    .frame {
+      display: grid;
+    }
+    .layer {
+      grid-area: 1 / 1;
+      clip-path: inset(0 100% 0 0);
+      transition: clip-path 600ms var(--ease-out);
+    }
+    .layer.on {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .layer {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-story].sticky').forEach((story) => {
+    const steps = [...story.querySelectorAll<HTMLElement>('.step')];
+    const layers = [...story.querySelectorAll<HTMLElement>('.layer')];
+    let current = -1;
+    const set = (i: number) => {
+      if (i === current) return;
+      current = i;
+      steps.forEach((s, j) => s.classList.toggle('on', j === i));
+      layers.forEach((l, j) => {
+        l.classList.toggle('on', j === i);
+        if (j === i && j === 1) {
+          l.classList.remove('play');
+          void l.offsetWidth;
+          l.classList.add('play');
+        }
+      });
+    };
+    set(0);
+    // The step whose middle crosses the middle of the screen is the current one
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) set(steps.indexOf(e.target as HTMLElement));
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    steps.forEach((s) => io.observe(s));
+  });
+</script>

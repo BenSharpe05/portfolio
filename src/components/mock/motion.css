@@ -1,0 +1,56 @@
+/*
+ * MOCKUP ONLY: the "noticeable" motion level for the home mockups.
+ * Everything here is scroll-driven (stop scrolling and it stops) or plays once when
+ * seen. Text stays still (one orchestrated moment beats a slide-up on every section);
+ * pictures wipe in as they arrive, and the Collinson story is the one big scroll moment.
+ * Skipped entirely for reduced motion and for browsers without scroll timelines.
+ */
+@keyframes mock-rise {
+  from { transform: translateY(28px); }
+  to { transform: none; }
+}
+@keyframes mock-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes mock-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.mock-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  height: 3px;
+  background: var(--fg);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mock-progress {
+      display: block;
+      animation: mock-grow auto linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+/* The range check filters out browsers with only partial support */
+@supports ((animation-timeline: view()) and (animation-range: entry)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: mock-rise auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .wipe {
+      animation: mock-wipe auto linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+  }
+}

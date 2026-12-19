@@ -1,0 +1,150 @@
+---
+/**
+ * MOCKUP ONLY. One project chapter: scope mark, title, one line, two numbers and a link,
+ * beside its picture. The picture wipes in and plays once as it scrolls into view.
+ * The title carries a view-transition name, so on click it glides into the project
+ * page's title. `flip` puts the picture on the left, so chapters don't all look the same.
+ */
+import { getEntry } from 'astro:content';
+import Scope from './Scope.astro';
+import { previewFor } from '../../lib/registry';
+import type { Chapter } from './journey';
+interface Props {
+  chapter: Chapter;
+  flip?: boolean;
+  compact?: boolean;
+}
+const { chapter, flip = false, compact = false } = Astro.props;
+const p = (await getEntry('projects', chapter.slug))!;
+const Preview = p.data.preview ? previewFor(p.data.preview.kind, p.id) : undefined;
+---
+
+<article class:list={['feature', { flip, compact }]}>
+  <div class="words">
+    <Scope text={chapter.scope} live={chapter.live} />
+    <h3><a href={`/work/${p.id}/`} style={`view-transition-name: t-${p.id}`}>{p.data.title}</a></h3>
+    <p class="line">{chapter.line}</p>
+    <dl class="nums">
+      {
+        p.data.stats.slice(0, 2).map((s) => (
+          <div>
+            <dd>{s.value}</dd>
+            <dt>{s.label}</dt>
+          </div>
+        ))
+      }
+    </dl>
+    <a class="go" href={`/work/${p.id}/`}>See the project <span aria-hidden="true">→</span></a>
+  </div>
+  {
+    Preview && (
+      <figure class="art wipe" data-play-on-view aria-hidden="true">
+        <Preview />
+        <figcaption>{p.data.preview!.caption}</figcaption>
+      </figure>
+    )
+  }
+</article>
+
+<style>
+  .feature {
+    display: grid;
+    gap: var(--s-6);
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .feature {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--s-8);
+    }
+    .flip .art {
+      order: -1;
+    }
+    .compact {
+      grid-template-columns: 1fr;
+      gap: var(--s-5);
+    }
+  }
+  .words {
+    display: grid;
+    gap: var(--s-4);
+    justify-items: start;
+  }
+  h3 {
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-tight);
+  }
+  h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .line {
+    max-width: 46ch;
+    font-size: var(--t-lg);
+    color: var(--muted);
+  }
+  .nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-5);
+    margin: 0;
+  }
+  .nums div {
+    display: grid;
+    gap: 2px;
+    padding-left: var(--s-4);
+    border-left: 1px solid var(--muted);
+  }
+  .nums dd {
+    margin: 0;
+    font-size: var(--t-2xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+  }
+  .nums dt {
+    max-width: 22ch;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid var(--fg);
+    border-radius: var(--radius);
+    font: 500 var(--t-sm) / 1.2 var(--f-body);
+    color: var(--fg);
+    text-decoration: none;
+    transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+  }
+  .go:hover,
+  .go:focus-visible {
+    background: var(--fg);
+    color: var(--bg);
+  }
+  .go span {
+    transition: transform var(--dur) var(--ease-out);
+  }
+  .go:hover span {
+    transform: translateX(4px);
+  }
+  .art {
+    display: grid;
+    gap: var(--s-3);
+    justify-items: center;
+    margin: 0;
+    padding: var(--s-6) var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .art figcaption {
+    font-size: var(--t-sm);
+    color: var(--muted);
+    justify-self: start;
+  }
+</style>
