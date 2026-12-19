@@ -1,0 +1,495 @@
+---
+/**
+ * Register: "See it work" for the attendance app. One invented lesson.
+ *
+ * Left, the teacher's register. Press "Start the lesson": a clock runs from
+ * 8:57 to 9:12 and each student's row fills in at the minute they scan the QR
+ * code. Scans after 9:05 are marked late, and anyone who hasn't scanned when
+ * the clock stops is marked absent. Then the student most at risk is picked.
+ *
+ * Right, the prediction for the picked student: their attendance so far this
+ * year (solid line), the logarithmic curve the app fitted to it (dashed),
+ * carried on to the last day of the year, against the 85% target. Click or tap
+ * any row to see that student's.
+ *
+ * At rest: the finished register, shown quietly (grey), with the at-risk
+ * student picked; the button replays it bright. Every row keeps its height
+ * while waiting, so nothing jumps. Without JavaScript the finished register
+ * shows. Reduced motion: the run jumps straight to the end. All data invented
+ * (src/data/attendance-app/sample.ts).
+ */
+import {
+  STUDENTS,
+  LESSON,
+  LATE_AFTER,
+  TARGET,
+  YEAR_DAYS,
+  DAYS_SO_FAR,
+  statusOf,
+  clock,
+  runningRate,
+  fit,
+  predict,
+} from '@data/attendance-app/sample';
+
+/* The chart: x = school day (1 to YEAR_DAYS), y = attendance from Y_MIN% to 100% */
+const W = 320;
+const H = 150;
+const Y_MIN = 60;
+const x = (day: number) => ((day - 1) / (YEAR_DAYS - 1)) * W;
+const y = (rate: number) => {
+  const pct = Math.max(Y_MIN, Math.min(100, rate * 100));
+  return ((100 - pct) / (100 - Y_MIN)) * H;
+};
+const pct = (v: number) => `${((100 - v) / (100 - Y_MIN)) * 100}%`;
+
+const rows = STUDENTS.map((s) => {
+  const rates = runningRate(s);
+  const { a, b } = fit(rates);
+  const so = rates.map((r, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)} ${y(r).toFixed(1)}`).join('');
+  const curve = Array.from({ length: 36 }, (_, k) => 1 + Math.round((k / 35) * (YEAR_DAYS - 1)))
+    .map((d, i) => `${i ? 'L' : 'M'}${x(d).toFixed(1)} ${y(a + b * Math.log(d)).toFixed(1)}`)
+    .join('');
+  const p = predict(s);
+  return { ...s, status: statusOf(s), so, curve, p, risk: p < TARGET, now: Math.round(rates.at(-1)! * 100) };
+});
+/* Picked at rest and at the end of a run: the student furthest below the target */
+const first = rows.reduce((lo, r, i) => (r.p < rows[lo]!.p ? i : lo), 0);
+---
+
+<section class="reg" data-reg data-state="rest" data-late={LATE_AFTER} aria-label="Attendance demo">
+  <div class="bar">
+    <p class="lesson">
+      <span class="eyebrow">{LESSON.name}</span>
+      <span class="time mono" aria-live="off"><span data-clock>9:12</span> <span class="was">(starts {LESSON.start}, late after {clock(LATE_AFTER)})</span></span>
+    </p>
+    <button type="button" class="go" data-go>
+      <span aria-hidden="true">▶</span> <span data-go-label>Start the lesson</span>
+    </button>
+  </div>
+
+  <div class="body">
+    <div class="register">
+      <div class="head mono" aria-hidden="true">
+        <span>Student</span><span>Scanned</span><span>Status</span>
+      </div>
+      <ul class="rows" role="list">
+        {
+          rows.map((r, i) => (
+            <li>
+              <button
+                type="button"
+                class="row"
+                data-row={i}
+                data-scan={r.scan ?? ''}
+                data-status={r.status}
+                aria-pressed={i === first ? 'true' : 'false'}
+                aria-label={`${r.name}: ${r.status}${r.scan !== null ? `, scanned at ${clock(r.scan)}` : ''}. Show predicted attendance.`}
+              >
+                <span class="name">{r.name}</span>
+                <span class="at mono">{r.scan !== null ? clock(r.scan) : '–'}</span>
+                <span class:list={['status', r.status.toLowerCase()]}>{r.status}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="predict">
+      <p class="eyebrow">Predicted attendance at the end of the year</p>
+      {
+        rows.map((r, i) => (
+          <div class="who" data-who={i} hidden={i !== first}>
+            <p class="verdict">
+              <strong class="big mono">{r.p}%</strong>
+              <span>
+                <span class="nm">{r.name}</span>
+                <span class:list={['flag', { risk: r.risk }]}>{r.risk ? `Below the ${TARGET}% target` : 'On track'}</span>
+              </span>
+            </p>
+            <div class="chart">
+              <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${r.name}: ${r.now}% so far after ${DAYS_SO_FAR} school days; predicted ${r.p}% by day ${YEAR_DAYS}.`}>
+                <line class="target" x1="0" x2={W} y1={y(TARGET / 100)} y2={y(TARGET / 100)} />
+                <line class="today" x1={x(DAYS_SO_FAR)} x2={x(DAYS_SO_FAR)} y1="0" y2={H} />
+                <path class="curve" d={r.curve} />
+                <path class="so" d={r.so} />
+              </svg>
+              <span class="lab top mono" style="top:0">100%</span>
+              <span class="lab mono" style={`top:${pct(TARGET)}`}>{TARGET}% target</span>
+              <span class="lab mono" style="top:100%">{Y_MIN}%</span>
+            </div>
+            <p class="key mono">
+              <span><i class="k-so" />so far (day {DAYS_SO_FAR})</span>
+              <span><i class="k-curve" />the app’s prediction (day {YEAR_DAYS})</span>
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <p class="read" data-read aria-live="polite">Press Start to watch the class arrive. Tap a student to see their prediction.</p>
+</section>
+
+<script>
+  const MIN_MS = 450; // one lesson minute
+  const FROM = -3; // 8:57
+  const TO = 12; // 9:12
+
+  const clockOf = (min: number) => {
+    const t = 9 * 60 + min;
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-reg]')) {
+    const rows = [...root.querySelectorAll<HTMLButtonElement>('[data-row]')];
+    const whos = [...root.querySelectorAll<HTMLElement>('[data-who]')];
+    const clockEl = root.querySelector<HTMLElement>('[data-clock]')!;
+    const label = root.querySelector<HTMLElement>('[data-go-label]')!;
+    const read = root.querySelector<HTMLElement>('[data-read]')!;
+    const late = Number(root.dataset['late']);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const atRisk = rows.findIndex((r) => r.getAttribute('aria-pressed') === 'true');
+    const name = (i: number) => rows[i]!.querySelector('.name')!.textContent ?? '';
+    let timer = 0;
+
+    const pick = (i: number) => {
+      rows.forEach((r, n) => r.setAttribute('aria-pressed', String(n === i)));
+      whos.forEach((w, n) => (w.hidden = n !== i));
+    };
+
+    /** Fill in every row whose scan has happened by minute `now`; at the end, the absent ones too. */
+    const show = (now: number, end: boolean) => {
+      clockEl.textContent = clockOf(now);
+      for (const r of rows) {
+        const scan = r.dataset['scan'] === '' ? null : Number(r.dataset['scan']);
+        const done = scan === null ? end : scan <= now;
+        r.classList.toggle('filled', done);
+        if (done && scan !== null && scan === now && !end) r.classList.add('just');
+        else r.classList.remove('just');
+      }
+    };
+
+    const finish = () => {
+      window.clearTimeout(timer);
+      show(TO, true);
+      root.dataset['state'] = 'done';
+      pick(atRisk);
+      read.textContent = `${name(atRisk)} never scanned in, and has missed the most days. Tap any student to see their prediction.`;
+      label.textContent = 'Start again';
+    };
+
+    const play = () => {
+      window.clearTimeout(timer);
+      root.dataset['state'] = 'playing';
+      read.textContent = 'Students scan the QR code on the board as they walk in.';
+      if (reduced) return finish();
+      let now = FROM;
+      const step = () => {
+        show(now, false);
+        if (now === late + 1) read.textContent = `It’s past ${clockOf(late)}: anyone who scans now is marked late.`;
+        if (now >= TO) {
+          timer = window.setTimeout(finish, MIN_MS);
+          return;
+        }
+        now += 1;
+        timer = window.setTimeout(step, MIN_MS);
+      };
+      step();
+    };
+
+    rows.forEach((r, i) =>
+      r.addEventListener('click', () => {
+        if (root.dataset['state'] === 'playing') return;
+        pick(i);
+      }),
+    );
+    root.querySelector('[data-go]')!.addEventListener('click', play);
+  }
+</script>
+
+<style>
+  .reg {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  @media (min-width: 900px) {
+    .reg {
+      padding: var(--s-5);
+    }
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .lesson {
+    display: grid;
+    gap: var(--s-1);
+    margin: 0;
+  }
+  .time {
+    font-size: var(--t-xl);
+    font-variant-numeric: tabular-nums;
+  }
+  .was {
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: 0 var(--s-5);
+    border: 1px solid var(--fg);
+    border-radius: var(--radius);
+    background: var(--fg);
+    color: var(--bg);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .go:hover {
+    background: transparent;
+    color: var(--fg);
+  }
+
+  .body {
+    display: grid;
+    gap: var(--s-5);
+  }
+  @media (min-width: 900px) {
+    .body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--s-6);
+    }
+  }
+
+  /* The register */
+  .head,
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4.5em 6.5em;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .head {
+    padding: 0 var(--s-3) var(--s-2);
+    font-size: var(--t-xs);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-label);
+  }
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rows li + li {
+    border-top: 1px solid var(--line);
+  }
+  .row {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--s-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--fg);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color var(--dur) var(--ease-out),
+      border-color var(--dur) var(--ease-out);
+  }
+  .row:hover {
+    background: var(--raise);
+  }
+  .row[aria-pressed='true'] {
+    border-color: var(--muted);
+    background: var(--raise);
+  }
+  .at {
+    font-size: var(--t-sm);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .status {
+    justify-self: start;
+    padding: 2px 10px;
+    border: 1px solid var(--fg);
+    border-radius: var(--radius-pill);
+    font-size: var(--t-sm);
+  }
+  .status.present {
+    background: var(--fg);
+    color: var(--bg);
+  }
+  .status.absent {
+    border-style: dashed;
+    border-color: var(--muted);
+    color: var(--muted);
+  }
+
+  /* At rest: the finished register, quiet */
+  [data-state='rest'] .row .name,
+  [data-state='rest'] .status {
+    color: var(--muted);
+  }
+  [data-state='rest'] .status {
+    border-color: var(--dim);
+    background: transparent;
+  }
+  /* Playing: rows keep their space but wait empty until the student scans */
+  [data-state='playing'] .row {
+    cursor: default;
+  }
+  [data-state='playing'] .row:not(.filled) :is(.at, .status) {
+    visibility: hidden;
+  }
+  [data-state='playing'] .row:not(.filled) .name {
+    color: var(--muted);
+  }
+  .row.just :is(.at, .status) {
+    animation: wipe 0.4s var(--ease-out) both;
+  }
+  @keyframes wipe {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  /* The prediction */
+  .predict {
+    display: grid;
+    align-content: start;
+    gap: var(--s-3);
+  }
+  .predict > .eyebrow {
+    margin: 0;
+  }
+  .who {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .who[hidden] {
+    display: none;
+  }
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    margin: 0;
+  }
+  .big {
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: 1;
+  }
+  .verdict > span {
+    display: grid;
+  }
+  .nm {
+    font-weight: 500;
+  }
+  .flag {
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .flag.risk {
+    color: var(--fg);
+  }
+  .flag.risk::before {
+    content: '⚑ ';
+  }
+
+  .chart {
+    position: relative;
+    margin-left: 4.5em;
+    height: 150px;
+  }
+  .chart svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .lab {
+    position: absolute;
+    right: calc(100% + var(--s-2));
+    transform: translateY(-50%);
+    font-size: var(--t-xs);
+    color: var(--muted);
+    text-align: right;
+    max-width: 4.5em;
+    line-height: 1.1;
+    white-space: normal;
+  }
+  .target {
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+    vector-effect: non-scaling-stroke;
+  }
+  .today {
+    stroke: var(--line);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .so,
+  .curve {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .curve {
+    stroke: var(--muted);
+    stroke-dasharray: 5 4;
+  }
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-4);
+    margin: 0;
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .key i {
+    display: inline-block;
+    width: 18px;
+    margin-right: var(--s-2);
+    vertical-align: middle;
+    border-top: 2px solid var(--fg);
+  }
+  .key .k-curve {
+    border-top: 2px dashed var(--muted);
+  }
+
+  .read {
+    min-height: calc(2 * 1lh);
+    margin: 0;
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row.just :is(.at, .status) {
+      animation: none;
+    }
+  }
+</style>
