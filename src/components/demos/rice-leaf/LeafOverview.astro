@@ -1,0 +1,233 @@
+---
+/**
+ * LeafOverview: the whole project at a glance. A photo of a leaf goes into the AI and
+ * one of five disease names comes out (a drawn leaf; Rice Blast is the example answer).
+ * Underneath, the lesson from the results: the same AI is right less often on photos
+ * taken in a field than on a plain background (real test accuracy, from results.ts).
+ *
+ * Rests on its finished state. Plays once when it first scrolls into view (lesions
+ * appear, the arrow lights, the answer wipes in), and again on hover.
+ * Reduced motion: no animation. The three steps stack on phones.
+ */
+import Leaf from './Leaf.astro';
+import { MODELS, DISEASES } from '@data/rice-leaf-disease/results';
+
+const best = MODELS.find((m) => m.win)!;
+const answer = 'Rice Blast';
+---
+
+<figure
+  class="ov"
+  data-leaf-ov
+  aria-label={`A photo of a rice leaf goes into my AI, which names one of five diseases: ${DISEASES.join(', ')}. It got ${Math.round(best.acc.white)}% of plain-background photos right and ${Math.round(best.acc.field)}% of photos taken in a field.`}
+>
+  <ol class="flow" aria-hidden="true">
+    <li class="step">
+      <span class="eyebrow">Photo of a leaf</span>
+      <Leaf class="pic" />
+    </li>
+    <li class="arrow">→</li>
+    <li class="step ai">
+      <span class="eyebrow">My AI</span>
+      <p class="ai-box">
+        <strong>Image AI</strong>
+        <span class="mono">retrained on 774 leaf photos</span>
+      </p>
+      <svg class="layers" viewBox="0 0 160 56" role="presentation">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <rect x={4 + i * 32} y={4 + i * 5} width={24} height={48 - i * 10} rx="3" style={`--k:${i}`} />
+        ))}
+      </svg>
+    </li>
+    <li class="arrow">→</li>
+    <li class="step">
+      <span class="eyebrow">Which disease?</span>
+      <ul class="answers">
+        {DISEASES.map((d) => <li class:list={{ pick: d === answer }}>{d}</li>)}
+      </ul>
+    </li>
+  </ol>
+
+  <div class="lesson" aria-hidden="true">
+    <div class="case">
+      <Leaf background="white" class="thumb" />
+      <p><strong>{Math.round(best.acc.white)}%</strong> right on a plain background</p>
+    </div>
+    <div class="case">
+      <Leaf background="field" class="thumb" />
+      <p><strong>{Math.round(best.acc.field)}%</strong> right in the field</p>
+    </div>
+  </div>
+
+  <figcaption class="mono">Guessing would get 20% right. Leaves drawn for this page.</figcaption>
+</figure>
+
+<script>
+  for (const fig of document.querySelectorAll<HTMLElement>('[data-leaf-ov]')) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+    const play = () => {
+      if (fig.classList.contains('play')) return;
+      fig.classList.add('play');
+      window.setTimeout(() => fig.classList.remove('play'), 2200);
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          play();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(fig);
+    fig.addEventListener('pointerenter', play);
+  }
+</script>
+
+<style>
+  /* Sits on the page's shaded band, so no box of its own */
+  .ov {
+    display: grid;
+    gap: var(--s-5);
+    margin: 0;
+  }
+  .flow {
+    display: grid;
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 760px) {
+    .flow {
+      grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: stretch;
+    }
+  }
+  .step {
+    display: grid;
+    align-content: start;
+    gap: var(--s-3);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  .pic {
+    max-width: 280px;
+  }
+  .arrow {
+    align-self: center;
+    justify-self: center;
+    color: var(--muted);
+    font-size: var(--t-xl);
+  }
+  @media (max-width: 759px) {
+    .arrow {
+      transform: rotate(90deg);
+    }
+  }
+  .ai-box {
+    display: grid;
+    gap: var(--s-1);
+    margin: 0;
+  }
+  .ai-box strong {
+    font-size: var(--t-xl);
+    font-weight: 500;
+  }
+  .ai-box span {
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  /* A picture of the image AI: layers that shrink the photo down to an answer */
+  .layers {
+    width: 100%;
+    max-width: 200px;
+    margin-top: auto;
+  }
+  .layers rect {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.2;
+  }
+  :global(.play) .layers rect {
+    animation: layer-on 0.5s var(--ease-out) both;
+    animation-delay: calc(var(--k) * 90ms + 0.6s);
+  }
+  @keyframes layer-on {
+    50% { stroke: var(--fg); fill: var(--line); }
+  }
+  .answers {
+    display: grid;
+    gap: var(--s-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+  }
+  .answers li {
+    padding: 2px var(--s-2);
+    border-radius: var(--radius-sm);
+  }
+  .answers .pick {
+    background: var(--fg);
+    color: var(--bg);
+    font-weight: 500;
+  }
+  :global(.play) .arrow {
+    animation: arrow-on 0.5s var(--ease-out) both;
+    animation-delay: 0.8s;
+  }
+  :global(.play) .answers .pick {
+    animation: wipe 0.5s var(--ease-out) both;
+    animation-delay: 1.3s;
+  }
+  @keyframes arrow-on {
+    50% { color: var(--fg); transform: translateX(4px); }
+  }
+  @keyframes wipe {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+
+  /* The lesson: plain background vs field */
+  .lesson {
+    display: grid;
+    gap: var(--s-3);
+  }
+  @media (min-width: 600px) {
+    .lesson {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .case {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  .case p {
+    margin: 0;
+    color: var(--muted);
+  }
+  .case strong {
+    display: block;
+    font-size: var(--t-2xl);
+    font-weight: 500;
+    color: var(--fg);
+  }
+  figcaption {
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.play) :is(.arrow, .answers .pick, .layers rect) {
+      animation: none;
+    }
+  }
+</style>

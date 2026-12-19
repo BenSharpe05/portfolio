@@ -1,0 +1,86 @@
+---
+/**
+ * LeafBarsPreview: five AI designs' scores at naming rice leaf diseases from photos
+ * (real test accuracy), the winner brightest, with the 20% you'd get by guessing as a
+ * dashed line. At rest it shows the finished result; when the panel gets the `play`
+ * class (on hover) the bars grow once, one by one. Pure CSS.
+ */
+import { MODELS, CHANCE } from '@data/rice-leaf-disease/results';
+---
+
+<div class="lb mono">
+  {
+    MODELS.map((m, i) => (
+      <div class:list={['r', { win: m.win }]} style={`--i:${i};--w:${m.acc.all}%`}>
+        <span class="k">{m.short}</span>
+        <span class="t">
+          <b />
+          <i style={`left:${CHANCE}%`} />
+        </span>
+        <span class="v">{Math.round(m.acc.all)}%</span>
+      </div>
+    ))
+  }
+  <p class="note">┆ guessing: {CHANCE}%</p>
+</div>
+
+<style>
+  .lb {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    max-width: 380px;
+    font-size: var(--t-xs);
+  }
+  .r {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr) 34px;
+    white-space: nowrap;
+    gap: var(--s-2);
+    align-items: center;
+    color: var(--muted);
+  }
+  .win {
+    color: var(--fg);
+  }
+  .t {
+    position: relative;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--line);
+  }
+  .t b {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--muted);
+  }
+  .win .t b {
+    background: var(--fg);
+  }
+  .t i {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    border-left: 1px dashed var(--fg);
+  }
+  .v {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .note {
+    margin: 0;
+    color: var(--muted);
+  }
+  :global(.play) .t b {
+    animation: grow 0.8s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 0.25s);
+  }
+  @keyframes grow {
+    from { width: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.play) .t b { animation: none; }
+  }
+</style>

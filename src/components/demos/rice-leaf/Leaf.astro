@@ -1,0 +1,106 @@
+---
+/**
+ * Leaf: a drawing of a diseased rice leaf (a long thin blade with spindle-shaped
+ * lesions), on a plain white background or a field background like the dataset's
+ * two kinds of photo. A drawing, not a real photo: the dataset can't be republished here.
+ * Lesions carry `--k` so a parent with the `play` class can pop them in one by one.
+ */
+interface Props {
+  background?: 'white' | 'field';
+  class?: string;
+}
+const { background = 'white', class: cls } = Astro.props;
+/* Lesions along the blade, in the blade's own coordinates (x from base to tip, y across) */
+const lesions = [
+  { x: 38, y: 1, r: 6 },
+  { x: 70, y: -1.5, r: 8 },
+  { x: 98, y: 1.5, r: 5 },
+  { x: 124, y: -1, r: 7 },
+  { x: 150, y: 0.5, r: 4.5 },
+];
+---
+
+<svg class:list={['leaf', background, cls]} viewBox="0 0 200 120" role="presentation" aria-hidden="true">
+  <rect class="bg" width="200" height="120" rx="6" />
+  {
+    background === 'field' && (
+      <g class="grass">
+        <path d="M14 120C20 90 26 70 40 52" />
+        <path d="M34 120C38 96 44 84 30 40" />
+        <path d="M120 120C126 100 140 92 150 70" />
+        <path d="M150 120C150 104 160 90 186 78" />
+        <path d="M176 120C176 100 170 88 196 60" />
+        <path d="M70 120C80 104 72 96 96 84" />
+        <path d="M4 60C20 52 28 30 24 6" />
+        <path d="M60 30C66 22 70 12 84 4" />
+      </g>
+    )
+  }
+  <g transform="translate(12 106) rotate(-29)">
+    <path class="blade" d="M0 -8Q90 -10 200 0Q90 10 0 8Z" />
+    <path class="rib" d="M0 0L196 0" />
+    {
+      lesions.map((l, k) => (
+        <g transform={`translate(${l.x} ${l.y})`}>
+          <g class="lesion" style={`--k:${k}`}>
+            <ellipse rx={l.r * 1.6} ry={Math.min(5.5, l.r * 0.6)} class="rim" />
+            <ellipse rx={l.r * 0.9} ry={Math.min(2.2, l.r * 0.25)} class="core" />
+          </g>
+        </g>
+      ))
+    }
+  </g>
+</svg>
+
+<style>
+  .leaf {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .white .bg {
+    fill: #e8eae4;
+  }
+  .field .bg {
+    fill: #1c2a1d;
+  }
+  .grass path {
+    fill: none;
+    stroke: #2f4630;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .blade {
+    fill: #6f9a4c;
+  }
+  .field .blade {
+    fill: #7ba556;
+  }
+  .rib {
+    fill: none;
+    stroke: #9cc070;
+    stroke-width: 0.8;
+  }
+  .rim {
+    fill: #7a5530;
+  }
+  .core {
+    fill: #c9c2b2;
+  }
+  .lesion {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  :global(.play) .lesion {
+    animation: lesion-in 0.45s var(--ease-out) both;
+    animation-delay: calc(var(--k) * 120ms + 150ms);
+  }
+  @keyframes lesion-in {
+    from { transform: scale(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.play) .lesion {
+      animation: none;
+    }
+  }
+</style>

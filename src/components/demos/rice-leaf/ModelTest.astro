@@ -1,0 +1,287 @@
+---
+/**
+ * ModelTest: "See it work" for the rice leaf page. Five AI designs, scored on the same
+ * 166 test photos (real results, results.ts), as bars against the 20% you'd get by
+ * guessing. A switch shows the plain-background photos or the field photos alone.
+ *
+ * Rests on the finished result shown quietly (grey bars). "Run the test" replays it bright,
+ * the bars growing one design at a time. Switching photos moves the bars to their new
+ * scores; the numbers and the sentence underneath change at once (text never waits).
+ * Reduced motion: the tokens zero the durations, so everything just appears.
+ */
+import { MODELS, CHANCE, VIEWS } from '@data/rice-leaf-disease/results';
+
+const pct = (n: number) => `${Math.round(n)}%`;
+---
+
+<slot name="head" />
+
+<section class="test" data-test data-view="all" aria-label="Five AI designs tested on rice leaf photos">
+  <div class="bar">
+    <div class="pick" role="radiogroup" aria-label="Which photos">
+      {
+        VIEWS.map((v, k) => (
+          <button type="button" role="radio" class="chip" aria-checked={k === 0 ? 'true' : 'false'} data-pick={v.id}>
+            {v.label} <span class="n">({v.photos})</span>
+          </button>
+        ))
+      }
+    </div>
+    <button type="button" class="go" data-go>
+      <span aria-hidden="true">▶</span> Run the test
+    </button>
+  </div>
+
+  <ol class="rows">
+    {
+      MODELS.map((m, i) => (
+        <li
+          class:list={['row', { win: m.win }]}
+          style={`--i:${i};--all:${m.acc.all}%;--white:${m.acc.white}%;--field:${m.acc.field}%`}
+        >
+          <p class="who">
+            <span class="name">
+              {m.name}
+            </span>
+            <span class="tech mono">
+              {m.win && <span class="badge">Winner</span>}
+              {m.tech}
+            </span>
+          </p>
+          <span class="track" aria-hidden="true">
+            <span class="fill" />
+            <span class="chance" />
+          </span>
+          <span class="value mono" data-all={pct(m.acc.all)} data-white={pct(m.acc.white)} data-field={pct(m.acc.field)}>
+            {pct(m.acc.all)}
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+
+  <p class="key mono"><span class="dash" aria-hidden="true" /> Guessing: {CHANCE}% right</p>
+  <p class="read" data-read aria-live="polite">{VIEWS[0]!.read}</p>
+</section>
+
+<script>
+  import { VIEWS } from '@data/rice-leaf-disease/results';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-test]')) {
+    const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    const values = [...root.querySelectorAll<HTMLElement>('.value')];
+    const read = root.querySelector<HTMLElement>('[data-read]')!;
+
+    const pick = (id: string) => {
+      root.dataset['view'] = id;
+      picks.forEach((p) => p.setAttribute('aria-checked', String(p.dataset['pick'] === id)));
+      values.forEach((v) => (v.textContent = v.dataset[id] ?? ''));
+      read.textContent = VIEWS.find((v) => v.id === id)?.read ?? '';
+    };
+
+    const run = () => {
+      // Empty the bars without animating, then let them grow back one design at a time, bright
+      root.classList.remove('lit');
+      root.classList.add('reset');
+      void root.offsetWidth;
+      root.classList.remove('reset');
+      root.classList.add('lit', 'growing');
+      window.setTimeout(() => root.classList.remove('growing'), 3000);
+    };
+
+    picks.forEach((p) => p.addEventListener('click', () => pick(p.dataset['pick']!)));
+    root.querySelector('[data-go]')!.addEventListener('click', run);
+  }
+</script>
+
+<style>
+  .test {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  @media (min-width: 900px) {
+    .test {
+      padding: var(--s-5);
+    }
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .chip {
+    min-height: 44px;
+    padding: 0 var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--t-sm);
+    cursor: pointer;
+    transition:
+      color var(--dur) var(--ease-out),
+      border-color var(--dur) var(--ease-out);
+  }
+  .chip:hover {
+    color: var(--fg);
+  }
+  .chip[aria-checked='true'] {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+  .n {
+    color: var(--muted);
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: 0 var(--s-5);
+    border: 1px solid var(--fg);
+    border-radius: var(--radius);
+    background: var(--fg);
+    color: var(--bg);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .go:hover {
+    background: transparent;
+    color: var(--fg);
+  }
+
+  /* One row per design: name, bar, score */
+  .rows {
+    display: grid;
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 3.5ch;
+    grid-template-areas:
+      'who who'
+      'track value';
+    align-items: center;
+    column-gap: var(--s-3);
+    row-gap: var(--s-2);
+  }
+  @media (min-width: 760px) {
+    .row {
+      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) 3.5ch;
+      grid-template-areas: 'who track value';
+      column-gap: var(--s-5);
+    }
+  }
+  .who {
+    grid-area: who;
+    display: grid;
+    gap: 2px;
+    margin: 0;
+  }
+  .badge {
+    padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--fg);
+    color: var(--bg);
+    font-size: var(--t-xs);
+  }
+  .tech {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .track {
+    grid-area: track;
+    position: relative;
+    height: 14px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+  }
+  .fill {
+    display: block;
+    width: var(--all);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--dim);
+    transition:
+      width calc(var(--dur-slow) * 2) var(--ease-out),
+      background-color var(--dur) var(--ease-out);
+  }
+  .win .fill {
+    background: var(--muted);
+  }
+  [data-view='white'] .fill {
+    width: var(--white);
+  }
+  [data-view='field'] .fill {
+    width: var(--field);
+  }
+  /* After "Run the test": bright, with the winner brightest */
+  .lit .fill {
+    background: var(--muted);
+  }
+  .lit .win .fill {
+    background: var(--fg);
+  }
+  .reset .fill {
+    width: 0;
+    transition: none;
+  }
+  .growing .fill {
+    transition: width calc(var(--dur-slow) * 3) var(--ease-out) calc(var(--i) * var(--dur-slow));
+  }
+  /* The guessing line, 20% along every bar */
+  .chance {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    left: 20%;
+    border-left: 2px dashed var(--fg);
+  }
+  .value {
+    grid-area: value;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .win .value {
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .key {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin: 0;
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .dash {
+    height: 14px;
+    border-left: 2px dashed var(--fg);
+  }
+  .read {
+    max-width: var(--prose-max);
+    margin: 0;
+    font-size: var(--t-lg);
+  }
+</style>
