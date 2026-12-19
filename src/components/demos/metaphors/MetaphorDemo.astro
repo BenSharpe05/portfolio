@@ -1,0 +1,428 @@
+---
+/**
+ * MetaphorDemo: "See it work" for the metaphor essay page.
+ *
+ * Pick a pair (a metaphor and its literal twin from Ben's test set) and press
+ * Check. For each sentence in turn: the two nouns being compared light up, then
+ * the chain of words linking them in WordNet is written out one step at a time
+ * with a running count, then the verdict (9 or more steps = metaphor) and
+ * whether it was right. One pair includes a miss, on purpose.
+ *
+ * Data: src/data/spotting-metaphors/paths.json, recomputed for this page (see
+ * its `source`). At rest: the finished result shown quietly (grey words), so
+ * the box is never empty; Check replays it bright. Every pair sits in the same
+ * grid cell, so the box is as tall as the tallest pair and never jumps when
+ * switching. Without JavaScript the finished result shows. Reduced motion: the
+ * result appears at once.
+ */
+import data from '@data/spotting-metaphors/paths.json';
+
+const clean = (w: string) => w.toLowerCase().replace(/[^a-z]/g, '');
+/** The sentence as words, with the two compared nouns marked. */
+const words = (text: string, x: string, y: string) =>
+  text.split(' ').map((w) => {
+    const [, core = w, tail = ''] = /^(.*?)([.,;]?)$/.exec(w) ?? [];
+    return { w: core, tail, mark: clean(core) === x || clean(core) === y };
+  });
+const isMetaphor = (steps: number) => steps >= data.cutoff;
+---
+
+<section class="meta" data-meta aria-label="Metaphor detector demo">
+  <div class="bar">
+    <div class="pick" role="radiogroup" aria-label="Sentence pair">
+      {
+        data.pairs.map((p, k) => (
+          <button type="button" role="radio" class="chip" aria-checked={k === 0 ? 'true' : 'false'} data-pick={k}>
+            {p.label}
+          </button>
+        ))
+      }
+    </div>
+    <button type="button" class="go" data-go>
+      <span aria-hidden="true">▶</span> <span data-go-label>Check</span>
+    </button>
+  </div>
+
+  <div class="pairs">
+    {
+      data.pairs.map((p, k) => (
+        <div class="pair" data-pair={k} data-state="done" hidden={k !== 0}>
+          {p.rows.map((r, i) => {
+            const called = isMetaphor(r.steps);
+            const right = called === r.metaphor;
+            return (
+              <div class="row" data-row={i}>
+                <p class="sentence">
+                  <span class="eyebrow">{r.metaphor ? 'Metaphor' : 'Literal'}</span>
+                  <span class="text">
+                    {words(r.text, r.x, r.y).map(({ w, tail, mark }) =>
+                      mark ? (
+                        <span>
+                          <mark>{w}</mark>
+                          {tail}
+                        </span>
+                      ) : (
+                        <span>
+                          {w}
+                          {tail}
+                        </span>
+                      ),
+                    )}
+                  </span>
+                </p>
+                <ol class="chain mono" aria-label={`Path in the word tree: ${r.chain.join(', ')}`}>
+                  {r.chain.map((c, j) => (
+                    <li class:list={{ end: j === 0 || j === r.chain.length - 1 }} data-k={j}>
+                      {c}
+                    </li>
+                  ))}
+                </ol>
+                <p class="result">
+                  <span class="count mono">
+                    <strong data-count>{r.steps}</strong> {r.steps === 1 ? 'step' : 'steps'} apart
+                  </span>
+                  <span class:list={['badge', { yes: called }]}>Called it {called ? 'a metaphor' : 'literal'}</span>
+                  <span class:list={['mark', { wrong: !right }]}>{right ? '✓ Right' : '✗ Missed'}</span>
+                </p>
+              </div>
+            );
+          })}
+          <p class="read" data-read aria-live="polite" data-insight={p.insight}>
+            {p.insight}
+          </p>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  const STEP_MS = 140;
+  const PAUSE_MS = 700;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-meta]')) {
+    const pairs = [...root.querySelectorAll<HTMLElement>('[data-pair]')];
+    const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    const label = root.querySelector<HTMLElement>('[data-go-label]')!;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let current = 0;
+    let timer = 0;
+
+    const pair = () => pairs[current]!;
+    const read = () => pair().querySelector<HTMLElement>('[data-read]')!;
+    const rest = 'Press Check to run it.';
+
+    /** Clear every row back to waiting. */
+    const clear = () => {
+      pair()
+        .querySelectorAll('.lit, .written, .shown')
+        .forEach((el) => el.classList.remove('lit', 'written', 'shown'));
+      pair()
+        .querySelectorAll<HTMLElement>('[data-count]')
+        .forEach((c) => (c.textContent = c.closest('.row')!.querySelectorAll('[data-k]').length - 1 + ''));
+    };
+
+    const finish = () => {
+      window.clearTimeout(timer);
+      pair().dataset['state'] = 'done';
+      clear();
+      read().textContent = read().dataset['insight'] ?? '';
+      label.textContent = 'Check again';
+    };
+
+    const reset = () => {
+      window.clearTimeout(timer);
+      clear();
+      pair().dataset['state'] = 'ready';
+      read().textContent = rest;
+      label.textContent = 'Check';
+    };
+
+    const play = () => {
+      reset();
+      const p = pair();
+      p.dataset['state'] = 'playing';
+      read().textContent = 'Finding the two things compared, then counting the steps between them…';
+      if (reduced) return finish();
+      const rows = [...p.querySelectorAll<HTMLElement>('[data-row]')];
+      let r = 0;
+      let k = -1; // -1: light the nouns; then one chain word per tick
+      const tick = () => {
+        const row = rows[r];
+        if (!row) {
+          timer = window.setTimeout(finish, PAUSE_MS);
+          return;
+        }
+        const chain = [...row.querySelectorAll<HTMLElement>('[data-k]')];
+        const count = row.querySelector<HTMLElement>('[data-count]')!;
+        if (k === -1) {
+          row.classList.add('lit');
+          count.textContent = '0';
+          k = 0;
+          timer = window.setTimeout(tick, PAUSE_MS);
+          return;
+        }
+        if (k < chain.length) {
+          chain[k]!.classList.add('written');
+          count.textContent = String(k);
+          k += 1;
+          timer = window.setTimeout(tick, STEP_MS);
+          return;
+        }
+        row.classList.add('shown');
+        r += 1;
+        k = -1;
+        timer = window.setTimeout(tick, PAUSE_MS * 1.5);
+      };
+      tick();
+    };
+
+    const pick = (k: number) => {
+      window.clearTimeout(timer);
+      current = k;
+      picks.forEach((p, n) => p.setAttribute('aria-checked', String(n === k)));
+      pairs.forEach((p, n) => (p.hidden = n !== k));
+      reset();
+    };
+
+    picks.forEach((p, k) => p.addEventListener('click', () => pick(k)));
+    root.querySelector('[data-go]')!.addEventListener('click', play);
+    reset();
+  }
+</script>
+
+<style>
+  .meta {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  @media (min-width: 900px) {
+    .meta {
+      padding: var(--s-5);
+    }
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-3);
+  }
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .chip {
+    min-height: 44px;
+    padding: 0 var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--t-sm);
+    cursor: pointer;
+    transition:
+      color var(--dur) var(--ease-out),
+      border-color var(--dur) var(--ease-out);
+  }
+  .chip:hover {
+    color: var(--fg);
+  }
+  .chip[aria-checked='true'] {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: 0 var(--s-5);
+    border: 1px solid var(--fg);
+    border-radius: var(--radius);
+    background: var(--fg);
+    color: var(--bg);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .go:hover {
+    background: transparent;
+    color: var(--fg);
+  }
+
+  /* Every pair in one cell: the box is as tall as the tallest pair, so nothing jumps */
+  .pairs {
+    display: grid;
+  }
+  .pair {
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: start;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+  .pair[hidden] {
+    display: grid;
+    visibility: hidden;
+  }
+  @media (min-width: 900px) {
+    .pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--s-5);
+    }
+    .read {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .row {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--s-3);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  .row p {
+    margin: 0;
+  }
+  .sentence {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .text {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.3em;
+    font-size: var(--t-xl);
+    line-height: var(--lh-snug);
+  }
+  mark {
+    padding: 0 0.15em;
+    border-radius: var(--radius-sm);
+    background: var(--fg);
+    color: var(--bg);
+    transition:
+      background var(--dur) var(--ease-out),
+      color var(--dur) var(--ease-out);
+  }
+
+  /* The chain of words through the tree */
+  .chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: var(--s-1) 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .chain li {
+    white-space: nowrap;
+  }
+  .chain li + li::before {
+    content: '›';
+    padding: 0 0.5em;
+    color: var(--dim);
+  }
+  .chain .end {
+    color: var(--fg);
+  }
+
+  .result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--line);
+  }
+  .count {
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .count strong {
+    font-size: var(--t-xl);
+    font-weight: 500;
+    color: var(--fg);
+  }
+  .badge {
+    padding: 2px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .badge.yes {
+    border-color: var(--fg);
+    background: var(--fg);
+    color: var(--bg);
+  }
+  .mark {
+    font-size: var(--t-sm);
+    color: var(--fg);
+  }
+  .mark.wrong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .read {
+    margin: 0;
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  /* Before the first run: the finished result, quiet */
+  [data-state='ready'] :is(.text, .chain .end, .count strong, .mark) {
+    color: var(--muted);
+  }
+  [data-state='ready'] mark,
+  [data-state='playing'] .row:not(.lit) mark {
+    background: transparent;
+    color: inherit;
+    box-shadow: inset 0 -1px 0 var(--dim);
+  }
+  [data-state='ready'] .badge.yes {
+    background: transparent;
+    border-color: var(--dim);
+    color: var(--muted);
+  }
+  /* Playing: chain words wait (space kept) until written; the verdict waits for its row */
+  [data-state='playing'] .chain li:not(.written) {
+    visibility: hidden;
+  }
+  [data-state='playing'] .row:not(.lit) .count {
+    visibility: hidden;
+  }
+  [data-state='playing'] .row:not(.shown) :is(.badge, .mark) {
+    visibility: hidden;
+  }
+  [data-state='playing'] .row.shown :is(.badge, .mark) {
+    animation: wipe 0.5s var(--ease-out) both;
+  }
+  @keyframes wipe {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-state='playing'] .row.shown :is(.badge, .mark) {
+      animation: none;
+    }
+  }
+</style>

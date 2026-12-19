@@ -1,0 +1,300 @@
+---
+/**
+ * MetaphorsOverview: the whole essay in one picture, as three steps.
+ *  1. Find the two things a sentence compares ("My lawyer is a shark").
+ *  2. Count the steps between them in WordNet, a family tree of English words.
+ *     The tree is drawn as two branches meeting at their nearest shared
+ *     ancestor ("organism"): lawyer climbs 4 steps, shark 8.
+ *  3. Far apart means metaphor; close means literal.
+ * The chain is real (src/data/spotting-metaphors/paths.json).
+ *
+ * Rests on its finished state. Plays once when it first scrolls into view, and
+ * again on hover: the two words light up, the path draws from lawyer up and
+ * down to shark, then the verdicts wipe in. Reduced motion: no animation.
+ * Decorative SVG; the figure has one summary label. Cards stack on phones.
+ */
+import data from '@data/spotting-metaphors/paths.json';
+
+const pair = data.pairs[0]!;
+const met = pair.rows[0]!;
+const lit = pair.rows[1]!;
+const chain = met.chain;
+/* The shared ancestor is the highest node: the one where the chain turns from climbing to descending. */
+const top = chain.indexOf('organism');
+const up = top; // steps from the first word to the top
+const down = chain.length - 1 - top; // steps from the top to the second word
+
+/* Tree geometry: the top in the middle, each step one row lower and further out. */
+const W = 240;
+const ROW = 17;
+const H = 24 + Math.max(up, down) * ROW + 10;
+const pos = (k: number) => {
+  const d = k <= top ? top - k : k - top; // rows below the top
+  const side = k < top ? -1 : k > top ? 1 : 0;
+  return { x: W / 2 + side * d * 9, y: 18 + d * ROW };
+};
+const pts = chain.map((_, k) => pos(k));
+const path = pts.map((p, k) => `${k ? 'L' : 'M'}${p.x} ${p.y}`).join(' ');
+const sentence = met.text.replace(/\.$/, '').split(' ');
+---
+
+<figure
+  class="overview"
+  data-meta-overview
+  role="img"
+  aria-label={`Three steps. Find the two things being compared: ${met.x} and ${met.y}. Count the steps between them in a family tree of words: ${met.steps}. Far apart means a metaphor; ${lit.x} and ${lit.y} are only ${lit.steps} steps apart, so that sentence is literal.`}
+>
+  <ol class="steps" aria-hidden="true">
+    <li class="step">
+      <p class="num mono">1 · Find the pair</p>
+      <p class="sentence">
+        {
+          sentence.map((w) =>
+            w.toLowerCase() === met.x || w.toLowerCase() === met.y ? <mark>{w}</mark> : <span>{w}</span>,
+          )
+        }
+      </p>
+      <p class="note">The two things the sentence compares</p>
+    </li>
+
+    <li class="step">
+      <p class="num mono">2 · Count the steps</p>
+      <svg class="tree" viewBox={`0 0 ${W} ${H}`} role="presentation">
+        <path class="rail" d={path} pathLength="1" />
+        {pts.map((p, k) => <circle class:list={['node', { end: k === 0 || k === chain.length - 1, top: k === top }]} cx={p.x} cy={p.y} r={k === 0 || k === chain.length - 1 ? 5 : 3.5} style={`--k:${k}`} />)}
+        <text class="lbl" x={pts[top]!.x} y={pts[top]!.y - 9} text-anchor="middle">{chain[top]}</text>
+        <text class="lbl end" x={pts[0]!.x - 9} y={pts[0]!.y + 4} text-anchor="end">{met.x}</text>
+        <text class="lbl end" x={pts[chain.length - 1]!.x + 9} y={pts[chain.length - 1]!.y + 4}>{met.y}</text>
+      </svg>
+      <p class="note">
+        <strong class="mono">{met.steps} steps</strong> apart in a family tree of words ({up} up, {down} down)
+      </p>
+    </li>
+
+    <li class="step">
+      <p class="num mono">3 · Far apart = metaphor</p>
+      <ul class="verdicts">
+        {
+          [met, lit].map((r, i) => (
+            <li class="verdict" style={`--i:${i}`}>
+              <span class="words">
+                {r.x} → {r.y}
+              </span>
+              <span class="mono steps">{r.steps} steps</span>
+              <span class:list={['badge', { yes: r.metaphor }]}>{r.metaphor ? 'Metaphor' : 'Literal'}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="note">{data.cutoff} or more steps apart counts as a metaphor</p>
+    </li>
+  </ol>
+</figure>
+
+<script>
+  for (const fig of document.querySelectorAll<HTMLElement>('[data-meta-overview]')) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+    const play = () => {
+      if (fig.classList.contains('play')) return;
+      fig.classList.add('play');
+      window.setTimeout(() => fig.classList.remove('play'), 3200);
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          play();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(fig);
+    fig.addEventListener('pointerenter', play);
+  }
+</script>
+
+<style>
+  /* Sits on the page's shaded band, so no box of its own */
+  .overview {
+    margin: 0;
+  }
+  .steps {
+    display: grid;
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 760px) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .step {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--s-3);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  .step p {
+    margin: 0;
+  }
+  .num {
+    font-size: var(--t-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .note {
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .note strong {
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  /* 1: the sentence */
+  .sentence {
+    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.3em;
+    font-size: var(--t-2xl);
+    line-height: var(--lh-snug);
+    color: var(--muted);
+  }
+  mark {
+    padding: 0 0.15em;
+    border-radius: var(--radius-sm);
+    background: var(--fg);
+    color: var(--bg);
+  }
+  :global(.play) mark {
+    animation: mark-on 0.6s var(--ease-out) both;
+  }
+  :global(.play) mark + span + span + mark {
+    animation-delay: 0.2s;
+  }
+  @keyframes mark-on {
+    from {
+      background: transparent;
+      color: var(--muted);
+    }
+  }
+
+  /* 2: the tree path */
+  .tree {
+    align-self: center;
+    width: 100%;
+    max-width: 260px;
+    height: auto;
+    overflow: visible;
+  }
+  .rail {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+  }
+  .node {
+    fill: var(--muted);
+  }
+  .node.end {
+    fill: var(--fg);
+  }
+  .node.top {
+    fill: var(--fg);
+  }
+  .lbl {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    fill: var(--muted);
+  }
+  .lbl.end {
+    fill: var(--fg);
+  }
+  :global(.play) .rail {
+    stroke-dasharray: 1;
+    animation: draw 1.4s var(--ease-out) 0.5s both;
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  :global(.play) .node:not(.end) {
+    animation: dot-on 0.4s var(--ease-out) both;
+    animation-delay: calc(0.5s + var(--k) * 105ms);
+  }
+  @keyframes dot-on {
+    from {
+      opacity: 0.1;
+    }
+  }
+
+  /* 3: the verdicts */
+  .verdicts {
+    align-self: center;
+    display: grid;
+    gap: var(--s-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .verdict {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .verdict:last-child {
+    border-bottom: 0;
+  }
+  .words {
+    font-size: var(--t-lg);
+    white-space: nowrap;
+  }
+  .steps {
+    white-space: nowrap;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .badge {
+    padding: 2px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .badge.yes {
+    border-color: var(--fg);
+    background: var(--fg);
+    color: var(--bg);
+  }
+  :global(.play) .verdict {
+    animation: wipe 0.6s var(--ease-out) both;
+    animation-delay: calc(2s + var(--i) * 250ms);
+  }
+  @keyframes wipe {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.play) :is(mark, .rail, .node, .verdict) {
+      animation: none;
+    }
+  }
+</style>
