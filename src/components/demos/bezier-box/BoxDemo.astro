@@ -1,0 +1,507 @@
+---
+/**
+ * BoxDemo: "See it work" for the Maths IA page. The IA's method running live
+ * on a cubic Bézier curve (geometry.ts).
+ *
+ * Press "Turn the box": the box sweeps a full turn round the curve while the
+ * graph beside it draws the box's area at each angle, then it settles on the
+ * lowest point of the graph, the smallest box. The dashed box is the usual
+ * upright one, for comparison. Drag the four round handles (or focus one and
+ * use the arrow keys) to change the curve: everything is worked out again at once.
+ *
+ * At rest: the finished result shown quietly (grey), worked out at build
+ * time, so it shows without JavaScript too. Playing or dragging makes it bright.
+ * Reduced motion: no sweep, the result appears at once.
+ */
+import { CURVE, VIEW } from '@data/maths-ia/curve';
+import { boxAt, boxPoints, curvePath, smallest, stems, sweep } from './geometry';
+
+const areas = sweep(CURVE);
+const upright = boxAt(CURVE, 0);
+const best = smallest(CURVE, areas);
+const pct = (a: number) => Math.round((a / upright.area) * 100);
+const deg = (th: number) => Math.round(((th * 180) / Math.PI) % 90);
+
+/* The graph: area (up) against angle (across), in a 360 × 120 box */
+const G = { w: 360, h: 120 };
+const graphPath = (as: number[]) => {
+  const lo = Math.min(...as), hi = Math.max(...as);
+  return as
+    .map((a, i) => `${i ? 'L' : 'M'}${(i / 2).toFixed(1)} ${(G.h - 8 - ((a - lo) / (hi - lo || 1)) * (G.h - 16)).toFixed(1)}`)
+    .join('');
+};
+const bestX = ((best.angle * 180) / Math.PI).toFixed(1);
+const bestY = (G.h - 8 - ((best.area - Math.min(...areas)) / (Math.max(...areas) - Math.min(...areas) || 1)) * (G.h - 16)).toFixed(1);
+---
+
+<section class="bx" data-bx data-state="ready" aria-label="Smallest box demo">
+  <slot name="head" />
+
+  <div class="panel">
+    <div class="bar">
+      <button type="button" class="go" data-go>
+        <span aria-hidden="true">▶</span> <span data-go-label>Turn the box</span>
+      </button>
+      <button type="button" class="reset" data-reset hidden>Reset the curve</button>
+    </div>
+
+    <div class="cols">
+      <svg
+        class="stage"
+        viewBox={`-10 -10 ${VIEW.w + 20} ${VIEW.h + 20}`}
+        role="img"
+        aria-label="A curve with four round handles, the usual upright box around it (dashed), and the smallest box (solid)."
+        data-stage
+      >
+        <polygon class="upright" points={boxPoints(upright)} data-upright />
+        <polygon class="box" points={boxPoints(best)} data-box />
+        <path class="hull" d={stems(CURVE)} data-hull />
+        <path class="curve" d={curvePath(CURVE)} data-curve />
+        {best.touches.map(([x, y]) => <circle class="touch" cx={x} cy={y} r="5" data-touch />)}
+        {
+          CURVE.map(([x, y], i) => (
+            <g
+              class="handle"
+              transform={`translate(${x} ${y})`}
+              data-handle={i}
+              tabindex="0"
+              role="button"
+              aria-label={`Curve handle ${i + 1} of 4. Drag, or use the arrow keys, to change the curve.`}
+            >
+              <circle class="hit" r="24" />
+              <circle class="dot" r="7" />
+            </g>
+          ))
+        }
+      </svg>
+
+      <div class="side">
+        <dl class="read">
+          <div>
+            <dt>Usual upright box</dt>
+            <dd class="mono">100%</dd>
+          </div>
+          <div>
+            <dt data-now-label>Smallest box, turned {deg(best.angle)}°</dt>
+            <dd class="mono" data-now>{pct(best.area)}%</dd>
+          </div>
+        </dl>
+        <p class="saving">
+          <strong data-saving>{100 - pct(best.area)}%</strong> less space
+        </p>
+
+        <div class="graph">
+          <p class="g-title">Box area as it turns</p>
+          <svg viewBox={`-4 -4 ${G.w + 8} ${G.h + 8}`} role="presentation" aria-hidden="true">
+            <path class="axis" d={`M0 ${G.h}H${G.w}`} />
+            {[90, 180, 270].map((x) => <path class="grid" d={`M${x} 0V${G.h}`} />)}
+            <path class="line" d={graphPath(areas)} data-line />
+            <path class="trace" d={graphPath(areas)} data-trace pathLength="1" />
+            <circle class="min" cx={bestX} cy={bestY} r="4.5" data-min />
+            <path class="cursor" d={`M0 0V${G.h}`} transform={`translate(${bestX} 0)`} data-cursor />
+          </svg>
+          <p class="g-axis mono" aria-hidden="true">
+            <span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span>
+          </p>
+        </div>
+
+        <p class="say" data-say aria-live="polite">
+          The lowest point of the graph is the smallest box. It repeats every quarter turn.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { CURVE, VIEW } from '@data/maths-ia/curve';
+  import { boxAt, boxPoints, curvePath, smallest, stems, sweep, type Cubic } from './geometry';
+
+  const SWEEP_MS = 4200;
+  const SETTLE_MS = 700;
+  const G = { w: 360, h: 120 };
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-bx]')) {
+    const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const stage = $<SVGSVGElement>('[data-stage]');
+    const handles = [...root.querySelectorAll<SVGGElement>('[data-handle]')];
+    const touches = [...root.querySelectorAll<SVGCircleElement>('[data-touch]')];
+    const label = $<HTMLElement>('[data-go-label]');
+    const resetBtn = $<HTMLButtonElement>('[data-reset]');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let curve = CURVE.map((p) => [...p]) as Cubic;
+    let areas: number[] = [];
+    let lo = 0, hi = 1, upright = 1;
+    let best = boxAt(curve, 0);
+    let raf = 0;
+
+    const gy = (a: number) => G.h - 8 - ((a - lo) / (hi - lo || 1)) * (G.h - 16);
+    const pct = (a: number) => Math.round((a / upright) * 100);
+    const toDeg = (th: number) => (th * 180) / Math.PI;
+
+    /** Work everything out again for the current curve. */
+    const solve = () => {
+      areas = sweep(curve);
+      lo = Math.min(...areas);
+      hi = Math.max(...areas);
+      upright = areas[0]!;
+      best = smallest(curve, areas);
+      const d = areas.map((a, i) => `${i ? 'L' : 'M'}${(i / 2).toFixed(1)} ${gy(a).toFixed(1)}`).join('');
+      $('[data-line]').setAttribute('d', d);
+      $('[data-trace]').setAttribute('d', d);
+      $('[data-min]').setAttribute('cx', toDeg(best.angle).toFixed(1));
+      $('[data-min]').setAttribute('cy', gy(best.area).toFixed(1));
+      $('[data-curve]').setAttribute('d', curvePath(curve));
+      $('[data-hull]').setAttribute('d', stems(curve));
+      $('[data-upright]').setAttribute('points', boxPoints(boxAt(curve, 0)));
+      handles.forEach((h, i) => h.setAttribute('transform', `translate(${curve[i]![0]} ${curve[i]![1]})`));
+    };
+
+    /** Show the box turned by th (radians), and say how big it is. */
+    const showAt = (th: number, final = false) => {
+      const b = final ? best : boxAt(curve, th);
+      $('[data-box]').setAttribute('points', boxPoints(b));
+      b.touches.forEach(([x, y], k) => {
+        touches[k]!.setAttribute('cx', x.toFixed(1));
+        touches[k]!.setAttribute('cy', y.toFixed(1));
+      });
+      const x = toDeg(th);
+      $('[data-cursor]').setAttribute('transform', `translate(${x.toFixed(1)} 0)`);
+      const p = pct(b.area);
+      $('[data-now]').textContent = `${p}%`;
+      $('[data-now-label]').textContent = final
+        ? `Smallest box, turned ${Math.round(x % 90)}°`
+        : `Box turned ${Math.round(x)}°`;
+      $('[data-saving]').textContent = `${100 - p}%`;
+    };
+
+    const finish = () => {
+      cancelAnimationFrame(raf);
+      root.dataset['state'] = 'done';
+      showAt(best.angle, true);
+      $<HTMLElement>('[data-say]').textContent =
+        `The lowest point of the graph is the smallest box: ${100 - pct(best.area)}% less space than the upright one.`;
+      label.textContent = 'Turn it again';
+    };
+
+    const play = () => {
+      cancelAnimationFrame(raf);
+      root.dataset['state'] = 'playing';
+      $<HTMLElement>('[data-say]').textContent = 'Turning the box all the way round, and measuring its area at every angle…';
+      if (reduced) return finish();
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = (now - start) / SWEEP_MS;
+        if (t < 1) {
+          root.style.setProperty('--traced', String(t));
+          showAt(t * 2 * Math.PI);
+          raf = requestAnimationFrame(step);
+          return;
+        }
+        // Full turn done: glide back to the lowest point
+        root.style.setProperty('--traced', '1');
+        root.dataset['state'] = 'settling';
+        const from = performance.now();
+        const settle = (n: number) => {
+          const u = Math.min(1, (n - from) / SETTLE_MS);
+          const e = 1 - Math.pow(1 - u, 3);
+          showAt(2 * Math.PI + (best.angle - 2 * Math.PI) * e);
+          if (u < 1) raf = requestAnimationFrame(settle);
+          else finish();
+        };
+        raf = requestAnimationFrame(settle);
+      };
+      raf = requestAnimationFrame(step);
+    };
+
+    /* Dragging the handles */
+    const move = (i: number, x: number, y: number) => {
+      // Handles stay inside the drawing
+      curve[i] = [Math.max(0, Math.min(VIEW.w, x)), Math.max(0, Math.min(VIEW.h, y))];
+      cancelAnimationFrame(raf);
+      root.dataset['state'] = 'done';
+      root.style.setProperty('--traced', '1');
+      resetBtn.hidden = false;
+      solve();
+      finish();
+    };
+    const toSvg = (e: PointerEvent) => {
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(stage.getScreenCTM()!.inverse());
+      return [p.x, p.y] as const;
+    };
+    handles.forEach((h, i) => {
+      h.addEventListener('pointerdown', (e) => {
+        h.setPointerCapture(e.pointerId);
+        h.classList.add('held');
+        e.preventDefault();
+      });
+      h.addEventListener('pointermove', (e) => {
+        if (!h.hasPointerCapture(e.pointerId)) return;
+        move(i, ...toSvg(e));
+      });
+      const drop = () => h.classList.remove('held');
+      h.addEventListener('pointerup', drop);
+      h.addEventListener('pointercancel', drop);
+      h.addEventListener('keydown', (e) => {
+        const d = e.shiftKey ? 20 : 5;
+        const [x, y] = curve[i]!;
+        const k = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+        if (!k) return;
+        e.preventDefault();
+        move(i, x + k[0]!, y + k[1]!);
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      curve = CURVE.map((p) => [...p]) as Cubic;
+      resetBtn.hidden = true;
+      solve();
+      finish();
+    });
+    $('[data-go]').addEventListener('click', play);
+    solve();
+  }
+</script>
+
+<style>
+  .bx {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .panel {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    overflow: hidden; /* a turned box may poke past the drawing: clip it at the panel */
+  }
+  @media (min-width: 900px) {
+    .panel {
+      padding: var(--s-5);
+    }
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+  .go,
+  .reset {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: 0 var(--s-5);
+    border: 1px solid var(--fg);
+    border-radius: var(--radius);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .go {
+    background: var(--fg);
+    color: var(--bg);
+  }
+  .go:hover {
+    background: transparent;
+    color: var(--fg);
+  }
+  .reset {
+    border-color: var(--line);
+    background: transparent;
+    color: var(--muted);
+  }
+  .reset:hover {
+    color: var(--fg);
+    border-color: var(--fg);
+  }
+  .reset[hidden] {
+    display: none;
+  }
+
+  .cols {
+    display: grid;
+    gap: var(--s-5);
+  }
+  @media (min-width: 900px) {
+    .cols {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+
+  /* The drawing */
+  .stage {
+    width: 100%;
+    max-width: 520px;
+    height: auto;
+    overflow: visible;
+    touch-action: none; /* dragging a handle mustn't scroll the page */
+  }
+  .curve {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .hull {
+    fill: none;
+    stroke: var(--dim);
+    stroke-width: 1;
+  }
+  .upright {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 6;
+  }
+  .box {
+    fill: color-mix(in srgb, var(--fg) 7%, transparent);
+    stroke: var(--fg);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .touch {
+    fill: var(--surface);
+    stroke: var(--fg);
+    stroke-width: 2;
+  }
+  .handle {
+    cursor: grab;
+    outline: none;
+  }
+  .handle.held {
+    cursor: grabbing;
+  }
+  .hit {
+    fill: transparent;
+  }
+  .dot {
+    fill: var(--dim);
+    stroke: var(--muted);
+    stroke-width: 2;
+    transition: fill var(--dur-fast) var(--ease-out);
+  }
+  .handle:hover .dot,
+  .handle.held .dot,
+  .handle:focus-visible .dot {
+    fill: var(--fg);
+    stroke: var(--fg);
+  }
+  .handle:focus-visible .hit {
+    stroke: var(--focus);
+    stroke-width: 2;
+  }
+
+  /* The numbers */
+  .side {
+    display: grid;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+  .read {
+    display: grid;
+    gap: var(--s-2);
+    margin: 0;
+  }
+  .read div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    padding-bottom: var(--s-2);
+    border-bottom: 1px solid var(--line);
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+    font-size: var(--t-lg);
+  }
+  .saving {
+    margin: 0;
+    font-size: var(--t-xl);
+    color: var(--muted);
+  }
+  .saving strong {
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The graph */
+  .graph {
+    display: grid;
+    gap: var(--s-1);
+  }
+  .g-title {
+    margin: 0;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .graph svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .axis {
+    stroke: var(--line);
+  }
+  .grid {
+    stroke: var(--line);
+    stroke-dasharray: 2 4;
+  }
+  .line {
+    fill: none;
+    stroke: var(--dim);
+    stroke-width: 2;
+  }
+  .trace {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 2.5;
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--traced, 1));
+  }
+  .min {
+    fill: var(--fg);
+  }
+  .cursor {
+    stroke: var(--fg);
+    stroke-width: 1.5;
+  }
+  .g-axis {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .say {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--t-sm);
+  }
+
+  /* At rest: the finished result, quiet (grey lines, no cursor) until played or touched */
+  [data-state='ready'] :is(.curve, .box, .touch, .trace, .cursor) {
+    stroke: var(--muted);
+  }
+  [data-state='ready'] .min {
+    fill: var(--muted);
+  }
+  [data-state='ready'] .cursor {
+    opacity: 0;
+  }
+  [data-state='ready'] :is(dd, .saving strong) {
+    color: var(--muted);
+  }
+  /* While turning, the winner isn't known yet */
+  [data-state='playing'] .min {
+    opacity: 0;
+  }
+</style>

@@ -1,0 +1,82 @@
+---
+/**
+ * BezierBoxPreview: the Maths IA in one picture. A curve, the usual upright box
+ * (dashed) and the smallest box (solid). At rest it shows the finished result;
+ * when the panel gets the `play` class (on hover) the boxes tried on the way
+ * round appear in turn, then the smallest one. Pure CSS; worked out at build
+ * time from the page's example curve.
+ */
+import { CURVE, VIEW } from '@data/maths-ia/curve';
+import { boxAt, boxPoints, curvePath, smallest } from '../demos/bezier-box/geometry';
+
+const upright = boxAt(CURVE, 0);
+const best = smallest(CURVE);
+const tries = [15, 30, 45, 75].map((d) => boxAt(CURVE, (d * Math.PI) / 180));
+---
+
+<div class="bb">
+  <svg viewBox={`-10 -10 ${VIEW.w + 20} ${VIEW.h + 20}`} aria-hidden="true">
+    <polygon class="up" points={boxPoints(upright)} />
+    {tries.map((b, k) => <polygon class="try" points={boxPoints(b)} style={`--k:${k}`} />)}
+    <polygon class="win" points={boxPoints(best)} style={`--k:${tries.length}`} />
+    <path class="curve" d={curvePath(CURVE)} />
+  </svg>
+</div>
+
+<style>
+  .bb {
+    --step: 0.3s;
+    display: grid;
+    gap: var(--s-2);
+    width: 100%;
+    max-width: 300px;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+  }
+  .curve {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+  .up {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-dasharray: 8 8;
+  }
+  .try {
+    fill: none;
+    stroke: var(--dim);
+    stroke-width: 2;
+    opacity: 0;
+  }
+  .win {
+    fill: color-mix(in srgb, var(--fg) 8%, transparent);
+    stroke: var(--fg);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+  /* Playing: each box tried flashes in turn, then the winner arrives */
+  :global(.play) .try {
+    animation: flash calc(var(--step) * 2) var(--ease-out) both;
+    animation-delay: calc(var(--k) * var(--step));
+  }
+  :global(.play) .win {
+    animation: arrive 0.5s var(--ease-out) both;
+    animation-delay: calc(var(--k) * var(--step));
+  }
+  @keyframes flash {
+    0% { opacity: 0; }
+    30% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes arrive {
+    from { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.play) :is(.try, .win) { animation: none; }
+  }
+</style>

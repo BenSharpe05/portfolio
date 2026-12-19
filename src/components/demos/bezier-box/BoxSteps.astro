@@ -1,0 +1,198 @@
+---
+/**
+ * BoxSteps: the Maths IA's method at a glance, in three cards that share one
+ * example curve: 1. find the curve's left, right, top and bottom (where its
+ * slope is zero, or its ends); 2. draw the upright box through them; 3. turn
+ * the box all the way round and keep the smallest.
+ *
+ * Everything is worked out at build time from the real maths (geometry.ts).
+ * Rests on its finished state. Plays once when it first scrolls into view
+ * (the points appear, the box draws itself, the turned boxes step round),
+ * and again on hover. Reduced motion: no animation. Cards stack on phones.
+ */
+import { CURVE, VIEW } from '@data/maths-ia/curve';
+import { boxAt, boxPoints, curvePath, smallest } from './geometry';
+
+const upright = boxAt(CURVE, 0);
+const best = smallest(CURVE);
+const saving = Math.round((1 - best.area / upright.area) * 100);
+/* Some of the boxes tried on the way round, then the winner */
+const tries = [15, 30, 45, 75].map((d) => boxAt(CURVE, (d * Math.PI) / 180));
+const d = curvePath(CURVE);
+const view = `-10 -10 ${VIEW.w + 20} ${VIEW.h + 20}`;
+
+const steps = [
+  { title: 'Find the edges', text: 'Calculus finds where the curve stops rising or falling: its far left, right, top and bottom.' },
+  { title: 'Draw a box', text: 'A box through those points holds the whole curve. Upright, it wastes a lot of space.' },
+  { title: 'Turn it, keep the smallest', text: `Turn the box all the way round and keep the angle with the least area: ${saving}% less space here.` },
+];
+---
+
+<figure
+  class="steps"
+  data-box-steps
+  aria-label={`The method in three steps. ${steps.map((s, i) => `${i + 1}. ${s.title}: ${s.text}`).join(' ')}`}
+>
+  <ol aria-hidden="true">
+    {
+      steps.map((s, i) => (
+        <li class="step">
+          <svg viewBox={view} role="presentation">
+            <path class="curve" d={d} />
+            {i === 0 &&
+              upright.touches.map(([x, y], k) => (
+                <>
+                  <path class="tick" d={k < 2 ? `M${x} ${y - 18}V${y + 18}` : `M${x - 18} ${y}H${x + 18}`} style={`--k:${k}`} />
+                  <circle class="pt" cx={x} cy={y} r="7" style={`--k:${k}`} />
+                </>
+              ))}
+            {i === 1 && <polygon class="box draw" points={boxPoints(upright)} pathLength="1" />}
+            {i === 2 && (
+              <>
+                {tries.map((b, k) => (
+                  <polygon class="try" points={boxPoints(b)} style={`--k:${k}`} />
+                ))}
+                <polygon class="box win" points={boxPoints(best)} style={`--k:${tries.length}`} />
+              </>
+            )}
+          </svg>
+          <p class="title">
+            <span class="n mono">{i + 1}</span> {s.title}
+          </p>
+          <p class="text">{s.text}</p>
+        </li>
+      ))
+    }
+  </ol>
+</figure>
+
+<script>
+  for (const fig of document.querySelectorAll<HTMLElement>('[data-box-steps]')) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+    const play = () => {
+      if (fig.classList.contains('play')) return;
+      fig.classList.add('play');
+      window.setTimeout(() => fig.classList.remove('play'), 2800);
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          play();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(fig);
+    fig.addEventListener('pointerenter', play);
+  }
+</script>
+
+<style>
+  /* Sits on the page's shaded band, so no box of its own */
+  .steps {
+    margin: 0;
+  }
+  ol {
+    display: grid;
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 760px) {
+    ol {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .step {
+    display: grid;
+    align-content: start;
+    gap: var(--s-2);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  svg {
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+    margin-bottom: var(--s-2);
+    overflow: visible;
+  }
+  .step p {
+    margin: 0;
+  }
+  .title {
+    font-size: var(--t-xl);
+    font-weight: 500;
+  }
+  .n {
+    color: var(--muted);
+    font-size: var(--t-sm);
+    margin-right: var(--s-1);
+  }
+  .text {
+    color: var(--muted);
+  }
+
+  .curve {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .pt {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-width: 3;
+  }
+  .tick {
+    stroke: var(--muted);
+    stroke-width: 2;
+  }
+  .box {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .try {
+    fill: none;
+    stroke: var(--dim);
+    stroke-width: 1.5;
+  }
+  .win {
+    fill: color-mix(in srgb, var(--fg) 8%, transparent);
+  }
+
+  /* Playing: each step's own marks appear in turn, one card after another */
+  :global(.play) .pt,
+  :global(.play) .tick {
+    animation: pop 0.5s var(--ease-out) both;
+    animation-delay: calc(var(--k) * 120ms);
+  }
+  :global(.play) .draw {
+    stroke-dasharray: 1;
+    animation: draw 0.9s var(--ease-out) both;
+    animation-delay: 700ms;
+  }
+  :global(.play) .try,
+  :global(.play) .win {
+    animation: pop 0.4s var(--ease-out) both;
+    animation-delay: calc(1500ms + var(--k) * 180ms);
+  }
+  @keyframes pop {
+    from { opacity: 0; }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.play) :is(.pt, .tick, .draw, .try, .win) {
+      animation: none;
+    }
+  }
+</style>
