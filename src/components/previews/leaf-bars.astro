@@ -17,7 +17,7 @@ import { MODELS, CHANCE } from '@data/rice-leaf-disease/results';
           <b />
           <i style={`left:${CHANCE}%`} />
         </span>
-        <span class="v">{Math.round(m.acc.all)}%</span>
+        <span class="v">{m.acc.all.toFixed(1)}%</span>
       </div>
     ))
   }
@@ -34,7 +34,7 @@ import { MODELS, CHANCE } from '@data/rice-leaf-disease/results';
   }
   .r {
     display: grid;
-    grid-template-columns: 104px minmax(0, 1fr) 34px;
+    grid-template-columns: 104px minmax(0, 1fr) 44px;
     white-space: nowrap;
     gap: var(--s-2);
     align-items: center;

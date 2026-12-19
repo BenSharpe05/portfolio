@@ -13,11 +13,11 @@ Data Mining & Machine Learning group coursework (F21DL, group of 5, November 202
 
 ## Page
 
-- Headline number: 73% vs 20% (test accuracy of the fine-tuned ResNet18, mean of 3 seeds, vs
+- Headline number: 74.5% vs 20% (Ben chose it 2026-12-19 to match his CV: test accuracy of the fine-tuned ResNet18 at lr 1e-4, mean of 3 seeds; was 73.1% at lr 3e-4, vs
   guessing one of five). Accuracy is used rather than macro-F1 because it reads in plain words;
   macro-F1 is in "How it's built".
 - Overview (`demos/rice-leaf/LeafOverview.astro`): drawn leaf → image AI → disease name, then the
-  lesson: 78% right on plain backgrounds, 61% in the field.
+  lesson: 78% right on plain backgrounds, 67% in the field.
 - Demo (`demos/rice-leaf/ModelTest.astro`): five designs as bars with the 20% guessing line, and
   a switch for all / plain background / field photos.
 - Leaves are drawings. The real photos (Dhan-Shomadhan, CC BY 4.0, Mendeley Data) could not be

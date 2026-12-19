@@ -11,7 +11,7 @@
  */
 import { MODELS, CHANCE, VIEWS } from '@data/rice-leaf-disease/results';
 
-const pct = (n: number) => `${Math.round(n)}%`;
+const pct = (n: number) => `${n.toFixed(1)}%`;
 ---
 
 <slot name="head" />
@@ -173,7 +173,7 @@ const pct = (n: number) => `${Math.round(n)}%`;
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 3.5ch;
+    grid-template-columns: minmax(0, 1fr) 5.5ch;
     grid-template-areas:
       'who who'
       'track value';
@@ -183,7 +183,7 @@ const pct = (n: number) => `${Math.round(n)}%`;
   }
   @media (min-width: 760px) {
     .row {
-      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) 3.5ch;
+      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) 5.5ch;
       grid-template-areas: 'who track value';
       column-gap: var(--s-5);
     }
