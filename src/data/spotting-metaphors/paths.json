@@ -1,0 +1,127 @@
+{
+  "source": "Recomputed for this page with WordNet 3.0 (NLTK): first noun sense of each word, path distance, logistic regression fitted on the essay's 100 test sentences.",
+  "cutoff": 9,
+  "pairs": [
+    {
+      "id": "lawyer",
+      "label": "Lawyer",
+      "insight": "Right both times: a lawyer is a kind of person, a shark isn't.",
+      "rows": [
+        {
+          "text": "My lawyer is a shark.",
+          "x": "lawyer",
+          "y": "shark",
+          "metaphor": true,
+          "chain": [
+            "lawyer",
+            "professional",
+            "adult",
+            "person",
+            "organism",
+            "animal",
+            "chordate",
+            "vertebrate",
+            "aquatic vertebrate",
+            "fish",
+            "cartilaginous fish",
+            "elasmobranch",
+            "shark"
+          ],
+          "steps": 12
+        },
+        {
+          "text": "My lawyer is a devious man.",
+          "x": "lawyer",
+          "y": "man",
+          "metaphor": false,
+          "chain": [
+            "lawyer",
+            "professional",
+            "adult",
+            "man"
+          ],
+          "steps": 3
+        }
+      ]
+    },
+    {
+      "id": "brain",
+      "label": "Brain",
+      "insight": "Right both times: a brain is a body part, a computer is a machine.",
+      "rows": [
+        {
+          "text": "Your brain is a computer.",
+          "x": "brain",
+          "y": "computer",
+          "metaphor": true,
+          "chain": [
+            "brain",
+            "neural structure",
+            "structure",
+            "body part",
+            "part",
+            "thing",
+            "physical entity",
+            "object",
+            "whole",
+            "artifact",
+            "instrumentality",
+            "device",
+            "machine",
+            "computer"
+          ],
+          "steps": 13
+        },
+        {
+          "text": "Your brain is an organ.",
+          "x": "brain",
+          "y": "organ",
+          "metaphor": false,
+          "chain": [
+            "brain",
+            "neural structure",
+            "structure",
+            "body part",
+            "organ"
+          ],
+          "steps": 4
+        }
+      ]
+    },
+    {
+      "id": "sun",
+      "label": "Sun",
+      "insight": "One miss: the sun and a creature are both natural things, so they sit only 7 steps apart. Closeness alone can't catch every metaphor.",
+      "rows": [
+        {
+          "text": "The sun is a creature of habit.",
+          "x": "sun",
+          "y": "creature",
+          "metaphor": true,
+          "chain": [
+            "sun",
+            "star",
+            "celestial body",
+            "natural object",
+            "whole",
+            "living thing",
+            "organism",
+            "creature"
+          ],
+          "steps": 7
+        },
+        {
+          "text": "The sun is a star.",
+          "x": "sun",
+          "y": "star",
+          "metaphor": false,
+          "chain": [
+            "sun",
+            "star"
+          ],
+          "steps": 1
+        }
+      ]
+    }
+  ]
+}
