@@ -5,8 +5,8 @@
  *
  * Each page carries <lastmod>: the date of the last commit that changed the files
  * behind it, so Google notices updated pages sooner. If git history isn't available
- * at build time (or is a shallow copy, which would give every page today's date),
- * the dates are left out rather than guessed: a wrong date is worse than none.
+ * at build time (a shallow copy would give every page today's date), the dates are
+ * left out rather than guessed: a wrong date is worse than none.
  */
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
@@ -21,6 +21,12 @@ function git(args: string[]): string | undefined {
   }
 }
 
+// Cloudflare's build makes a shallow copy of the repo (latest commit only), so fetch
+// the rest of the history once. The repo is public, so this needs no credentials.
+// If it fails, the dates are simply left out.
+if (git(['rev-parse', '--is-shallow-repository']) === 'true') {
+  git(['fetch', '--unshallow', '--quiet']);
+}
 const fullHistory = git(['rev-parse', '--is-shallow-repository']) === 'false';
 
 /** Date (YYYY-MM-DD) of the last commit touching any of these paths, if known. */
