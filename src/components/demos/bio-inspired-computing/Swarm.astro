@@ -1,0 +1,39 @@
+---
+/**
+ * The swarm project page's demos, in reading order (its overview, SwarmOverview,
+ * sits on the page's band above them):
+ *  2. "See it work" (heading from the page): SwarmRace, the swarm against random
+ *     guessing with the same 500 tries (real averages; the dots illustrate);
+ *  3. "What we found": Findings, three results from the experiments.
+ * Results only: the coursework code stays private.
+ */
+import SwarmRace from './SwarmRace.astro';
+import Findings from './Findings.astro';
+---
+
+<slot name="head" />
+
+<SwarmRace />
+
+<div class="part">
+  <h2>What we found</h2>
+  <p>Three things we learnt by testing 30 setups, 50 runs each.</p>
+</div>
+
+<Findings />
+
+<style>
+  /* Same as the page's "See it work" heading: a big gap, then the heading and one line */
+  .part {
+    display: grid;
+    gap: var(--s-2);
+    margin-top: var(--s-8);
+  }
+  h2 {
+    font-size: var(--t-3xl);
+  }
+  p {
+    max-width: var(--prose-max);
+    color: var(--muted);
+  }
+</style>

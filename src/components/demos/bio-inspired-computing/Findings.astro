@@ -1,0 +1,214 @@
+---
+/**
+ * Findings: "What we found" on the swarm page. Three findings from the
+ * experiments, one tab each: a plain headline, one bar per setting (test
+ * accuracy on unseen notes, mean of 50 runs) with the best one bright, and one
+ * line on why. Real numbers from src/data/bio-inspired-computing/results.ts.
+ *
+ * The bars start at 85% (said under them), since every setting lands between
+ * 90% and 99%. Switching tabs grows the new bars once; nothing moves otherwise.
+ * Without JavaScript the first finding shows. Reduced motion: no growing.
+ */
+import { FINDINGS, BAR_MIN, BAR_MAX } from '@data/bio-inspired-computing/results';
+
+const width = (v: number) => `${(((v - BAR_MIN) / (BAR_MAX - BAR_MIN)) * 100).toFixed(1)}%`;
+---
+
+<section class="found" data-found aria-label="What we found">
+  <div class="pick" role="tablist" aria-label="Finding">
+    {
+      FINDINGS.map((f, k) => (
+        <button
+          type="button"
+          role="tab"
+          class="chip"
+          id={`find-tab-${f.id}`}
+          aria-controls={`find-${f.id}`}
+          aria-selected={k === 0 ? 'true' : 'false'}
+          tabindex={k === 0 ? 0 : -1}
+          data-tab={k}
+        >
+          {f.label}
+        </button>
+      ))
+    }
+  </div>
+
+  {
+    FINDINGS.map((f, k) => (
+      <div class="panel" role="tabpanel" id={`find-${f.id}`} aria-labelledby={`find-tab-${f.id}`} data-panel={k} hidden={k !== 0}>
+        <p class="headline">{f.headline}</p>
+        <ul class="bars">
+          {f.bars.map((b) => (
+            <li class:list={['row', { best: b.best }]}>
+              <span class="label">{b.name}</span>
+              <span class="track" aria-hidden="true">
+                <span class="fill" style={`--w:${width(b.value)}`} />
+              </span>
+              <span class="value mono">{b.value.toFixed(1)}%</span>
+            </li>
+          ))}
+        </ul>
+        <p class="why">{f.why}</p>
+      </div>
+    ))
+  }
+  <p class="scale mono">Right on 412 unseen notes, average of 50 runs. Bars start at {BAR_MIN}%.</p>
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-found]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const select = (k: number, focus = false) => {
+      tabs.forEach((t, i) => {
+        t.setAttribute('aria-selected', String(i === k));
+        t.tabIndex = i === k ? 0 : -1;
+      });
+      panels.forEach((p, i) => {
+        p.hidden = i !== k;
+        p.classList.toggle('grow', i === k);
+      });
+      if (focus) tabs[k]!.focus();
+    };
+    tabs.forEach((t, k) => {
+      t.addEventListener('click', () => select(k));
+      t.addEventListener('keydown', (e) => {
+        const n = tabs.length;
+        if (e.key === 'ArrowRight') select((k + 1) % n, true);
+        else if (e.key === 'ArrowLeft') select((k - 1 + n) % n, true);
+        else return;
+        e.preventDefault();
+      });
+    });
+  }
+</script>
+
+<style>
+  .found {
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  @media (min-width: 900px) {
+    .found {
+      padding: var(--s-5);
+    }
+  }
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .chip {
+    min-height: 44px;
+    padding: 0 var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--t-sm);
+    cursor: pointer;
+    transition:
+      color var(--dur) var(--ease-out),
+      border-color var(--dur) var(--ease-out);
+  }
+  .chip:hover {
+    color: var(--fg);
+  }
+  .chip[aria-selected='true'] {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+
+  .panel {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .panel[hidden] {
+    display: none;
+  }
+  .panel p {
+    margin: 0;
+  }
+  .headline {
+    font-size: var(--t-xl);
+    font-weight: 500;
+  }
+  .bars {
+    display: grid;
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label value'
+      'track track';
+    align-items: center;
+    gap: var(--s-1) var(--s-3);
+  }
+  @media (min-width: 760px) {
+    .row {
+      grid-template-columns: 13rem minmax(0, 1fr) 4.5rem;
+      grid-template-areas: 'label track value';
+    }
+  }
+  .label {
+    grid-area: label;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .track {
+    grid-area: track;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--muted);
+  }
+  .value {
+    grid-area: value;
+    text-align: right;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .best :is(.label, .value) {
+    color: var(--fg);
+  }
+  .best .fill {
+    background: var(--fg);
+  }
+  .grow .fill {
+    animation: grow 0.8s var(--ease-out) both;
+  }
+  @keyframes grow {
+    from { width: 0; }
+  }
+  .why {
+    color: var(--muted);
+  }
+  .scale {
+    margin: 0;
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .grow .fill {
+      animation: none;
+    }
+  }
+</style>
