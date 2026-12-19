@@ -7,11 +7,11 @@ type: School
 order: 60
 status: live
 stat:
-  value: 6 of 7
-  label: goals fully met, tested with the teacher
+  value: 1 scan
+  label: to sign in, no names read out
 stats:
+  - { value: "1 scan", label: "to sign in, instead of a called-out register" }
   - { value: "4", label: "parts working together" }
-  - { value: "6 of 7", label: "goals fully met (the 7th came close)" }
   - { value: "5 min", label: "after which a scan is marked late" }
 client:
   name: A teacher at my school
@@ -26,7 +26,7 @@ role:
   points:
     - { title: "Finding the problem", text: "It started with interviews. A new rule meant a register in every lesson, and calling out names was eating into teaching time. Her answers became the seven goals the app was judged on." }
     - { title: "Choosing the parts", text: "A phone can’t safely talk straight to a database, so a small server sits in between. Java runs through all four parts, which keeps the whole thing easier to look after." }
-    - { title: "Checking with her", text: "Each goal was tested with the teacher in a final session. Six were fully met, and her feedback, like wanting to see the whole class at once, went into the next steps." }
+    - { title: "Checking with her", text: "Each goal was tested with the teacher in a final session, and her feedback, like wanting to see the whole class at once, went into the next steps." }
     - { title: "The near miss", text: "The prediction landed within about 10%, not the 5% aimed for, because early absences weighed too heavily. Working out why, and how to fix it, taught me as much as building it." }
   skills: [Client interviews, Requirements, User testing, Honest evaluation]
 build:

@@ -1,7 +1,7 @@
 ---
 title: English to German translation
-outcome: Tested two AI designs at translating. The older one won
-leadTitle: "The lesson: newer isn't always better"
+outcome: Compared an older and a newer AI design at translating English to German
+leadTitle: "The lesson: newer isn’t always better"
 intro: "I compared two AI designs for translating English to German. The older one won."
 year: 2026
 type: University
@@ -9,7 +9,7 @@ order: 30
 status: live
 stat:
   value: 32.7 vs 28.9
-  label: BLEU score, older vs newer design
+  label: translation score, older vs newer design
 preview:
   kind: attention
   caption: "My AI translating English into German, one word at a time."
@@ -17,7 +17,7 @@ stats:
   - { value: "32.7 vs 28.9", label: "translation score, older vs newer design" }
   - { value: "8", label: "models trained and compared" }
   - { value: "29,000", label: "sentence pairs to learn from" }
-tags: [PyTorch, NLP, Machine translation, Attention]
+tags: [Python, PyTorch, NLP, Machine translation, Attention]
 client:
   name: Heriot-Watt University
   about: coursework for my natural language processing (NLP) course
@@ -28,7 +28,7 @@ role:
     - { title: "The question", text: "Does the newest AI design always translate best? The coursework asked us to find out with a fair test." }
     - { title: "What I built", text: "Both models are my code, written in PyTorch, including the attention that lets each German word look back at the English." }
     - { title: "A fair test", text: "Each design was trained at several sizes on the same data and scored the same way." }
-    - { title: "What I learnt", text: "The score isn't the whole story: reading translations by hand showed meaning errors it misses. And with little data, the older design won." }
+    - { title: "What I learnt", text: "The score isn’t the whole story: reading translations by hand showed meaning errors it misses. And with little data, the older design won." }
   skills: [Experiment design, Error analysis, Teamwork]
 build:
   chart: bleu-by-size
@@ -37,7 +37,7 @@ build:
     - { label: "Older design", text: "A bidirectional LSTM encoder and an LSTM decoder with dot-product attention, written in PyTorch. Largest size: 512-wide, 21.5M parameters." }
     - { label: "Newer design", text: "A decoder-only Transformer with multi-head causal self-attention, also in PyTorch. Largest size: 12 layers, 12 heads, 20.7M parameters." }
     - { label: "Training", text: "Four sizes of each, 30 epochs at batch size 128, keeping the checkpoint with the best dev loss. The big models overfit early: their best dev loss came at 2,000 to 4,000 steps." }
-    - { label: "Why it won", text: "At matched size (about 21M parameters) the Bi-LSTM scored 3.8 BLEU higher. With so little data, its built-in sense of word order beats the Transformer's flexibility." }
+    - { label: "Why it won", text: "At matched size (about 21M parameters) the Bi-LSTM scored 3.8 BLEU higher. With so little data, its built-in sense of word order beats the Transformer’s flexibility." }
 demo:
   kind: translation
   title: See it work

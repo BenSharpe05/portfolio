@@ -1,0 +1,94 @@
+---
+/**
+ * MetaphorsPreview: the six sentences from the metaphor page's demo, each drawn as
+ * the number of steps between its two compared words in WordNet (real chains,
+ * src/data/spotting-metaphors/paths.json). Pairs at or past the dashed cutoff are
+ * called metaphors and shown bright; closer pairs are called literal. At rest it
+ * shows the finished result; when the panel gets the `play` class (on hover) the
+ * bars wipe out one by one, step by step. Pure CSS.
+ */
+import data from '@data/spotting-metaphors/paths.json';
+
+const rows = data.pairs.flatMap((p) => p.rows);
+const max = Math.max(...rows.map((r) => r.steps), data.cutoff) + 1;
+const pct = (n: number) => `${((n / max) * 100).toFixed(1)}%`;
+---
+
+<div class="mp mono">
+  {
+    rows.map((r, i) => (
+      <div class:list={['r', { met: r.steps >= data.cutoff }]} style={`--i:${i};--w:${pct(r.steps)}`}>
+        <span class="k">
+          {r.x} → {r.y}
+        </span>
+        <span class="t">
+          <b />
+          <i style={`left:${pct(data.cutoff)}`} />
+        </span>
+        <span class="v">{r.steps}</span>
+      </div>
+    ))
+  }
+  <p class="note">steps apart · ┆ {data.cutoff}+ = metaphor</p>
+</div>
+
+<style>
+  .mp {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+    max-width: 380px;
+    font-size: var(--t-xs);
+  }
+  .r {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr) 22px;
+    white-space: nowrap;
+    gap: var(--s-2);
+    align-items: center;
+    color: var(--muted);
+  }
+  .met {
+    color: var(--fg);
+  }
+  .t {
+    position: relative;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--line);
+  }
+  .t b {
+    display: block;
+    width: var(--w);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--muted);
+  }
+  .met .t b {
+    background: var(--fg);
+  }
+  .t i {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    border-left: 1px dashed var(--fg);
+  }
+  .v {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .note {
+    margin: 0;
+    color: var(--muted);
+  }
+  :global(.play) .t b {
+    animation: grow 0.8s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 0.2s);
+  }
+  @keyframes grow {
+    from { width: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.play) .t b { animation: none; }
+  }
+</style>
