@@ -1,0 +1,258 @@
+---
+/**
+ * SwarmOverview: the whole swarm project at a glance, as four steps left to right:
+ * banknotes in -> a small network with 31 dials -> a swarm of 20 guesses at the
+ * dials, each round moving towards the best found -> the result on unseen notes.
+ * Each step has a tiny picture for the eye and two plain lines.
+ *
+ * Rests on its finished state. Plays once when it first scrolls into view, and
+ * again on hover: the steps light up in turn, the network's links light up, and the
+ * swarm's dots gather on the best spot. Reduced motion: no animation. Steps stack
+ * on phones. The pictures are decoration; the words say the same thing.
+ */
+import { TEST } from '@data/bio-inspired-computing/results';
+
+/* The 4-5-1 network: node positions in a 150 x 64 box */
+const layers = [4, 5, 1].map((n, l) =>
+  Array.from({ length: n }, (_, i) => ({ x: 12 + l * 63, y: 32 + (i - (n - 1) / 2) * 13 })),
+);
+const links = layers.slice(1).flatMap((to, l) => to.flatMap((b) => layers[l]!.map((a) => ({ a, b, l }))));
+
+/* The swarm: 20 dots scattered round the target, which gather close to it on play */
+const target = { x: 104, y: 30 };
+const dots = Array.from({ length: 20 }, (_, i) => {
+  const angle = i * 2.39996; // golden angle: an even scatter without randomness
+  const r = Math.sqrt((i + 0.5) / 20);
+  return {
+    x: 75 + Math.cos(angle) * r * 62,
+    y: 32 + Math.sin(angle) * r * 26,
+    k: i,
+  };
+});
+const near = (d: { x: number; y: number }, f: number) => ({
+  dx: (target.x - d.x) * f,
+  dy: (target.y - d.y) * f,
+});
+---
+
+<figure
+  class="overview"
+  data-swarm-overview
+  aria-label={`How it works, in four steps. 1,372 banknotes, each with four measurements from a scan. A small neural network with 31 dials decides if a note is forged. A swarm of 20 guesses at the dials; each round every guess moves towards the best ones found. Result: ${TEST.swarm}% right on 412 notes it never saw, against ${TEST.random}% from random guessing.`}
+>
+  <ol class="steps" aria-hidden="true">
+    <li class="step" style="--n:0">
+      <svg class="pic" viewBox="0 0 150 64" role="presentation">
+        <rect class="note" x="22" y="8" width="96" height="46" rx="4" />
+        <rect class="note back" x="30" y="14" width="96" height="46" rx="4" />
+        {[0, 1, 2, 3].map((i) => <path class="m" d={`M40 ${24 + i * 9}H${70 + ((i * 23) % 40)}`} style={`--k:${i}`} />)}
+      </svg>
+      <p class="name">1,372 banknotes</p>
+      <p class="how">4 measurements from a scan of each. Some are forged.</p>
+    </li>
+
+    <li class="step" style="--n:1">
+      <svg class="pic" viewBox="0 0 150 64" role="presentation">
+        {links.map(({ a, b, l }, i) => <path class="link" d={`M${a.x} ${a.y}L${b.x} ${b.y}`} style={`--k:${l * 4 + (i % 4)}`} />)}
+        {layers.flatMap((layer, l) => layer.map((p) => <circle class="node" cx={p.x} cy={p.y} r="3.6" style={`--k:${l * 4}`} />))}
+      </svg>
+      <p class="name">A small AI with 31 dials</p>
+      <p class="how">Its dials decide whether a note looks forged.</p>
+    </li>
+
+    <li class="step" style="--n:2">
+      <svg class="pic" viewBox="0 0 150 64" role="presentation">
+        <circle class="ring" cx={target.x} cy={target.y} r="20" />
+        <circle class="ring" cx={target.x} cy={target.y} r="9" />
+        {
+          dots.map((d) => {
+            const m = near(d, 0.82);
+            return <circle class="dot" cx={d.x} cy={d.y} r="2.4" style={`--k:${d.k};--dx:${m.dx}px;--dy:${m.dy}px`} />;
+          })
+        }
+        <circle class="best" cx={target.x} cy={target.y} r="3.2" />
+      </svg>
+      <p class="name">A swarm of 20 guesses</p>
+      <p class="how">Each round, every guess moves towards the best ones found.</p>
+    </li>
+
+    <li class="step result" style="--n:3">
+      <p class="big mono">{TEST.swarm}%</p>
+      <p class="name">right on new notes</p>
+      <p class="how">412 notes it never saw. Random guessing: {TEST.random}%.</p>
+    </li>
+  </ol>
+</figure>
+
+<script>
+  for (const fig of document.querySelectorAll<HTMLElement>('[data-swarm-overview]')) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+    const play = () => {
+      if (fig.classList.contains('play')) return;
+      fig.classList.add('play');
+      window.setTimeout(() => fig.classList.remove('play'), 3200);
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          play();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(fig);
+    fig.addEventListener('pointerenter', play);
+  }
+</script>
+
+<style>
+  /* Sits on the page's shaded band, so no box of its own */
+  .overview {
+    margin: 0;
+  }
+  .steps {
+    display: grid;
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  @media (min-width: 760px) {
+    .steps {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .step {
+    position: relative;
+    display: grid;
+    grid-template-rows: 72px auto 1fr;
+    align-content: start;
+    gap: var(--s-1);
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+  /* An arrow into each next step, on wide screens */
+  @media (min-width: 760px) {
+    .step + .step::before {
+      content: '→';
+      position: absolute;
+      top: 44px;
+      left: calc(-1 * var(--s-3));
+      width: var(--s-3);
+      text-align: center;
+      color: var(--muted);
+      font-size: var(--t-sm);
+    }
+  }
+  .step p {
+    margin: 0;
+  }
+  .name {
+    margin-top: var(--s-2) !important;
+    font-size: var(--t-lg);
+    font-weight: 500;
+  }
+  .how {
+    color: var(--muted);
+    font-size: var(--t-sm);
+  }
+  .big {
+    align-self: end;
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .pic {
+    width: 100%;
+    max-width: 150px;
+    height: 64px;
+    overflow: visible;
+  }
+  .note {
+    fill: var(--bg);
+    stroke: var(--muted);
+    stroke-width: 1.2;
+  }
+  .note.back {
+    stroke: var(--fg);
+  }
+  .m {
+    stroke: var(--muted);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+  .link {
+    stroke: var(--dim);
+    stroke-width: 0.9;
+  }
+  .node {
+    fill: var(--fg);
+  }
+  .ring {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .dot {
+    fill: var(--muted);
+    transform: translate(var(--dx), var(--dy));
+  }
+  .best {
+    fill: var(--fg);
+  }
+
+  /* Play: each step lights up in turn */
+  :global(.play) .step {
+    animation: step-on 0.7s var(--ease-out) both;
+    animation-delay: calc(var(--n) * 550ms);
+  }
+  :global(.play) .m {
+    animation: line-on 0.5s var(--ease-out) both;
+    animation-delay: calc(var(--k) * 90ms + 150ms);
+  }
+  :global(.play) .link {
+    animation: link-on 0.5s var(--ease-out) both;
+    animation-delay: calc(550ms + var(--k) * 70ms);
+  }
+  :global(.play) .dot {
+    animation: gather 1.5s var(--ease-out) both;
+    animation-delay: calc(1100ms + var(--k) * 12ms);
+  }
+  :global(.play) .big {
+    animation: wipe 0.6s var(--ease-out) both;
+    animation-delay: 1900ms;
+  }
+  @keyframes step-on {
+    0% { border-color: var(--line); }
+    40% { border-color: var(--fg); }
+    100% { border-color: var(--line); }
+  }
+  @keyframes line-on {
+    from { stroke-dasharray: 80; stroke-dashoffset: 80; }
+    to { stroke-dasharray: 80; stroke-dashoffset: 0; }
+  }
+  @keyframes link-on {
+    0% { stroke: var(--dim); }
+    50% { stroke: var(--fg); }
+    100% { stroke: var(--dim); }
+  }
+  /* Start scattered (no offset), end close round the best spot */
+  @keyframes gather {
+    from { transform: translate(0, 0); }
+  }
+  @keyframes wipe {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.play) :is(.step, .m, .link, .dot, .big) {
+      animation: none;
+    }
+  }
+</style>
