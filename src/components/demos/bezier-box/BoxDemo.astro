@@ -504,4 +504,12 @@ const bestY = (G.h - 8 - ((best.area - Math.min(...areas)) / (Math.max(...areas)
   [data-state='playing'] .min {
     opacity: 0;
   }
+  /* Phones and tablets: no box around the demo, so it uses the full width */
+  @media (max-width: 899px) {
+    .panel {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+  }
 </style>

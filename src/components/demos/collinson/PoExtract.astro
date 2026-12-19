@@ -25,7 +25,18 @@ const header: { key: string; label: string; read: Read }[] = [
 const low = (r: Read) => r.score < THRESHOLD;
 ---
 
-<section class="extract" data-extract aria-label="Purchase order extraction demo">
+<section class="extract" data-extract data-view="doc" aria-label="Purchase order extraction demo">
+  {/* Phones: one button and a switch between the order and the results, which share one spot */}
+  <div class="phone-bar">
+    <button type="button" class="go" data-go>
+      <span aria-hidden="true">▶</span> <span data-go-label>Extract</span>
+    </button>
+    <div class="views" role="group" aria-label="Show">
+      <button type="button" class="view" data-view-btn="doc" aria-pressed="true">The order</button>
+      <button type="button" class="view" data-view-btn="out" aria-pressed="false">AI results</button>
+    </div>
+  </div>
+
   <div class="doc" data-doc>
     <span class="beam" data-beam aria-hidden="true"><span class="beam-tag mono">AI reading</span></span>
     <div class="doc-top">
@@ -151,7 +162,13 @@ const low = (r: Read) => r.score < THRESHOLD;
     const doc = root.querySelector<HTMLElement>('[data-doc]')!;
     const beam = root.querySelector<HTMLElement>('[data-beam]')!;
     const out = root.querySelector<HTMLElement>('.out')!;
-    const label = root.querySelector<HTMLElement>('[data-go-label]')!;
+    const labels = [...root.querySelectorAll<HTMLElement>('[data-go-label]')];
+    const phone = window.matchMedia('(max-width: 899px)');
+    const show = (view: string) => {
+      root.dataset['view'] = view;
+      for (const b of root.querySelectorAll<HTMLElement>('[data-view-btn]'))
+        b.setAttribute('aria-pressed', String(b.dataset['viewBtn'] === view));
+    };
     const fields = [...doc.querySelectorAll<HTMLElement>('[data-f]')];
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame = 0;
@@ -164,7 +181,15 @@ const low = (r: Read) => r.score < THRESHOLD;
       fields.forEach(land);
       beam.style.opacity = '0';
       out.dataset['state'] = 'done';
-      label.textContent = 'Extract again';
+      for (const l of labels) l.textContent = 'Extract again';
+      // Phones: the scan has played over the order; now flip to the results
+      // and let them land one by one where the visitor is looking.
+      if (phone.matches && !reduced) {
+        const got = [...out.querySelectorAll<HTMLElement>('.got')];
+        got.forEach((o) => o.classList.remove('got'));
+        show('out');
+        got.forEach((o, i) => window.setTimeout(() => o.classList.add('got'), i * 60));
+      } else if (phone.matches) show('out');
     };
 
     const play = () => {
@@ -172,6 +197,10 @@ const low = (r: Read) => r.score < THRESHOLD;
       root.querySelectorAll('.hit, .got').forEach((el) => el.classList.remove('hit', 'got'));
       out.dataset['state'] = 'playing';
       if (reduced) return finish();
+      if (phone.matches) {
+        show('doc');
+        if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }
       const top = doc.getBoundingClientRect().top;
       const at = fields.map((f) => {
         const r = f.getBoundingClientRect();
@@ -193,7 +222,9 @@ const low = (r: Read) => r.score < THRESHOLD;
     };
 
     out.dataset['state'] = 'ready';
-    root.querySelector('[data-go]')!.addEventListener('click', play);
+    for (const b of root.querySelectorAll('[data-go]')) b.addEventListener('click', play);
+    for (const b of root.querySelectorAll<HTMLElement>('[data-view-btn]'))
+      b.addEventListener('click', () => show(b.dataset['viewBtn']!));
   }
 </script>
 
@@ -212,6 +243,10 @@ const low = (r: Read) => r.score < THRESHOLD;
       gap: var(--s-6);
       padding: var(--s-5);
     }
+  }
+
+  .phone-bar {
+    display: none;
   }
 
   /* The purchase order, drawn as a document */
@@ -405,7 +440,7 @@ const low = (r: Read) => r.score < THRESHOLD;
     background: transparent;
     color: var(--fg);
   }
-  .out[data-state='done'] .go {
+  .extract:has(.out[data-state='done']) .go {
     background: transparent;
     color: var(--fg);
     border-color: var(--line);
@@ -512,5 +547,57 @@ const low = (r: Read) => r.score < THRESHOLD;
   @keyframes wipe {
     from { clip-path: inset(0 100% 0 0); }
     to { clip-path: inset(0 0 0 0); }
+  }
+  /* Phones and tablets: no box around the demo, and the order and the results
+     share one spot (the taller sets the height), with a switch between them. */
+  @media (max-width: 899px) {
+    .extract {
+      gap: var(--s-4);
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .phone-bar {
+      display: grid;
+      gap: var(--s-4);
+      justify-items: start;
+    }
+    .out-bar {
+      display: none;
+    }
+    .views {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      justify-self: stretch;
+      border-bottom: 1px solid var(--line);
+    }
+    .view {
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      background: none;
+      color: var(--muted);
+      font-family: var(--f-mono);
+      font-size: var(--t-xs);
+      letter-spacing: var(--tracking-label);
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .view[aria-pressed='true'] {
+      color: var(--fg);
+      border-bottom-color: var(--fg);
+    }
+    .doc,
+    .out {
+      grid-row: 2;
+      grid-column: 1;
+    }
+    .extract[data-view='doc'] .out,
+    .extract[data-view='out'] .doc {
+      visibility: hidden;
+      pointer-events: none;
+    }
   }
 </style>

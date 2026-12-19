@@ -31,7 +31,8 @@ import Plan from './ReplayPlan.astro';
             tabindex={i === 0 ? 0 : -1}
             data-tab={r.email.id}
           >
-            {r.email.label}
+            <span class="tab-pre">Email </span>
+            {r.email.label.replace(/^Email /, '')}
           </button>
         ))
       }
@@ -51,7 +52,15 @@ import Plan from './ReplayPlan.astro';
         data-run={r.email.id}
         hidden={i !== 0}
       >
-        <div class="col col-in">
+        <div class="views" role="group" aria-label="Parts of the run">
+          {(['in', 'agent', 'out'] as const).map((v, n) => (
+            <button type="button" class="view" data-view-btn={v}>
+              {n + 1} · {v === 'in' ? 'Email' : v === 'agent' ? 'Agent' : 'Plan'}
+            </button>
+          ))}
+        </div>
+
+        <div class="col col-in" data-col="in">
           <p class="eyebrow">1 · Email in</p>
           <p class="from mono">From: {r.email.sender}</p>
           <p class="subject">{r.email.subject}</p>
@@ -66,7 +75,7 @@ import Plan from './ReplayPlan.astro';
           <p class="ready-meta">A real recorded run, about 5 seconds.</p>
         </div>
 
-        <div class="col col-agent">
+        <div class="col col-agent" data-col="agent">
           <p class="eyebrow">2 · Agent works</p>
           <ol class="steps">
             {r.steps.map((s) => (
@@ -77,7 +86,7 @@ import Plan from './ReplayPlan.astro';
           </ol>
         </div>
 
-        <div class="col col-out" data-out>
+        <div class="col col-out" data-col="out" data-out>
           <p class="eyebrow">3 · Plan out</p>
           <p class="verdict">{r.email.verdict}</p>
           {r.plan && <Plan plan={r.plan} />}
@@ -117,9 +126,24 @@ import Plan from './ReplayPlan.astro';
       root.querySelectorAll('.waiting, .shown').forEach((el) => el.classList.remove('waiting', 'shown'));
     };
 
+    // Phones show one part of the run at a time (email, agent, plan) in the
+    // same spot, so the result appears where the visitor is already looking.
+    const show = (view: string) => {
+      run.dataset.view = view;
+      for (const b of run.querySelectorAll<HTMLElement>('[data-view-btn]'))
+        b.setAttribute('aria-pressed', String(b.dataset.viewBtn === view));
+    };
+
     const play = () => {
       stop();
       run.dataset.state = 'playing';
+      show('agent');
+      const top = run.getBoundingClientRect().top;
+      if (top < 0)
+        run.scrollIntoView({
+          block: 'start',
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        });
       again.hidden = true;
       const items = [...run.querySelectorAll<HTMLElement>('[data-step]'), run.querySelector<HTMLElement>('[data-out]')!];
       for (const el of items) el.classList.add('waiting');
@@ -129,6 +153,7 @@ import Plan from './ReplayPlan.astro';
             el.classList.remove('waiting');
             el.classList.add('shown');
             if (i === items.length - 1) {
+              show('out');
               run.dataset.state = 'done';
               again.hidden = false;
             }
@@ -151,6 +176,7 @@ import Plan from './ReplayPlan.astro';
         r.dataset.state = 'ready';
       }
       run = root.querySelector<HTMLElement>(`[data-run="${id}"]`)!;
+      show('in');
     };
 
     tabs.forEach((t, i) => {
@@ -163,13 +189,19 @@ import Plan from './ReplayPlan.astro';
       });
     });
     root.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('[data-play], [data-again]')) play();
+      const t = e.target as HTMLElement;
+      if (t.closest('[data-play], [data-again]')) play();
+      const v = t.closest<HTMLElement>('[data-view-btn]');
+      if (v) show(v.dataset.viewBtn!);
     });
     select(tabs[0]!.dataset.tab!);
   }
 </script>
 
 <style>
+  .views {
+    display: none;
+  }
   .replay {
     display: grid;
     gap: var(--s-5);
@@ -414,6 +446,89 @@ import Plan from './ReplayPlan.astro';
     border-radius: var(--radius-pill);
     font-size: var(--t-xs);
     color: var(--muted);
+  }
+
+  /* Phones and tablets: no box around the demo (it uses the full width), the
+     email picker on one row, and one part of the run at a time. The three parts
+     share one spot (the tallest sets its height, so nothing jumps); a row of
+     buttons above lets the visitor look back at the email or the steps. */
+  @media (max-width: 899px) {
+    .replay {
+      gap: var(--s-4);
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .bar {
+      display: grid;
+      gap: var(--s-3);
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      flex-wrap: nowrap;
+    }
+    .tab {
+      padding: 0 var(--s-2);
+      white-space: nowrap;
+    }
+    .tab-pre {
+      display: none;
+    }
+    .again {
+      justify-self: start;
+    }
+    .run {
+      gap: var(--s-4);
+    }
+    .run[data-state='ready'] .views {
+      display: none;
+    }
+    .views {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+    }
+    .view {
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      background: none;
+      color: var(--muted);
+      font-family: var(--f-mono);
+      font-size: var(--t-xs);
+      letter-spacing: var(--tracking-label);
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .view[aria-pressed='true'] {
+      color: var(--fg);
+      border-bottom-color: var(--fg);
+    }
+    .col {
+      grid-row: 2;
+      grid-column: 1;
+    }
+    .ready {
+      grid-row: 3;
+    }
+    .col::after {
+      display: none;
+    }
+    .run[data-view='in'] .col:not(.col-in),
+    .run[data-view='agent'] .col:not(.col-agent),
+    .run[data-view='out'] .col:not(.col-out) {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .col > .eyebrow {
+      display: none;
+    }
+    .run[data-state='ready'] .col > .eyebrow {
+      display: block;
+    }
   }
 
   /* Replay: hidden while waiting (space kept, so nothing jumps), then wiped in */

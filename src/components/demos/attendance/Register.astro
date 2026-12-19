@@ -57,7 +57,7 @@ const rows = STUDENTS.map((s) => {
 const first = rows.reduce((lo, r, i) => (r.p < rows[lo]!.p ? i : lo), 0);
 ---
 
-<section class="reg" data-reg data-state="rest" data-late={LATE_AFTER} aria-label="Attendance demo">
+<section class="reg" data-reg data-state="rest" data-view="list" data-late={LATE_AFTER} aria-label="Attendance demo">
   <div class="bar">
     <p class="lesson">
       <span class="eyebrow">{LESSON.name}</span>
@@ -97,6 +97,8 @@ const first = rows.reduce((lo, r, i) => (r.p < rows[lo]!.p ? i : lo), 0);
     </div>
 
     <div class="predict">
+      {/* Phones: the chart takes the list's place, and this goes back */}
+      <button type="button" class="back" data-back><span aria-hidden="true">←</span> All students</button>
       <p class="eyebrow">Predicted attendance at the end of the year</p>
       {
         rows.map((r, i) => (
@@ -182,6 +184,7 @@ const first = rows.reduce((lo, r, i) => (r.p < rows[lo]!.p ? i : lo), 0);
 
     const play = () => {
       window.clearTimeout(timer);
+      root.dataset['view'] = 'list';
       root.dataset['state'] = 'playing';
       read.textContent = 'Students scan the QR code on the board as they walk in.';
       if (reduced) return finish();
@@ -199,17 +202,34 @@ const first = rows.reduce((lo, r, i) => (r.p < rows[lo]!.p ? i : lo), 0);
       step();
     };
 
+    // Phones: the list and the chart share one spot. Tapping a student shows
+    // their chart in the list's place; "All students" goes back.
+    const phone = window.matchMedia('(max-width: 899px)');
+    const view = (v: 'list' | 'chart') => {
+      root.dataset['view'] = v;
+      const body = root.querySelector<HTMLElement>('.body')!;
+      if (phone.matches && body.getBoundingClientRect().top < 0)
+        body.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+    };
     rows.forEach((r, i) =>
       r.addEventListener('click', () => {
         if (root.dataset['state'] === 'playing') return;
         pick(i);
+        if (phone.matches) view('chart');
       }),
     );
+    root.querySelector('[data-back]')!.addEventListener('click', () => {
+      view('list');
+      rows.find((r) => r.getAttribute('aria-pressed') === 'true')?.focus({ preventScroll: true });
+    });
     root.querySelector('[data-go]')!.addEventListener('click', play);
   }
 </script>
 
 <style>
+  .back {
+    display: none;
+  }
   .reg {
     display: grid;
     gap: var(--s-4);
@@ -490,6 +510,40 @@ const first = rows.reduce((lo, r, i) => (r.p < rows[lo]!.p ? i : lo), 0);
   @media (prefers-reduced-motion: reduce) {
     .row.just :is(.at, .status) {
       animation: none;
+    }
+  }
+  /* Phones and tablets: no box around the demo, so it uses the full width.
+     The register and the chart share one spot (the taller sets the height, so
+     nothing jumps): tap a student for their chart, "All students" goes back. */
+  @media (max-width: 899px) {
+    .reg {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .register,
+    .predict {
+      grid-row: 1;
+      grid-column: 1;
+    }
+    .reg[data-view='list'] .predict,
+    .reg[data-view='chart'] .register {
+      visibility: hidden;
+    }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-2);
+      justify-self: start;
+      min-height: 44px;
+      padding: 0 var(--s-4);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--fg);
+      font: inherit;
+      font-size: var(--t-sm);
+      cursor: pointer;
     }
   }
 </style>

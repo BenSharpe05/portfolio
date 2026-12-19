@@ -195,4 +195,31 @@ const steps = [
       animation: none;
     }
   }
+  /* Phones: each card is one short row, its picture on the left and its words
+     on the right, so all three steps fit on one screen */
+  @media (max-width: 759px) {
+    .step {
+      grid-template-columns: 104px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: var(--s-4);
+      row-gap: var(--s-1);
+      padding: var(--s-3) var(--s-4);
+    }
+    svg {
+      grid-row: 1 / 3;
+      grid-column: 1;
+      align-self: center;
+      margin-bottom: 0;
+    }
+    .title,
+    .text {
+      grid-column: 2;
+    }
+    .title {
+      font-size: var(--t-lg);
+    }
+    .text {
+      font-size: var(--t-sm);
+    }
+  }
 </style>

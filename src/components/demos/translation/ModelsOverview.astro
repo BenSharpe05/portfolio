@@ -31,6 +31,8 @@ import { MODELS, BLEU_MAX } from '@data/translation/results';
               {m.win && <span class="badge mono">Winner</span>}
             </p>
             <p class="how">{m.how}</p>
+            {/* Phones: only the first sentence */}
+            <p class="how-short">{m.how.split('. ')[0]!.replace(/\.$/, '')}.</p>
             <p class="spec mono">{m.spec}</p>
           </div>
 
@@ -162,6 +164,30 @@ import { MODELS, BLEU_MAX } from '@data/translation/results';
     color: var(--muted);
   }
 
+  .how-short {
+    display: none;
+  }
+  /* Phones: each lane shrinks to its name, one line on how it reads, and its
+     score bar, so both fit on one screen and the comparison reads at a glance */
+  @media (max-width: 759px) {
+    .lane {
+      gap: var(--s-2);
+      padding: var(--s-3) var(--s-4);
+    }
+    .name {
+      font-size: var(--t-lg);
+    }
+    .how,
+    .spec,
+    .diagram {
+      display: none;
+    }
+    .how-short {
+      display: block;
+      color: var(--muted);
+      font-size: var(--t-sm);
+    }
+  }
   /* The tiny model diagrams */
   .diagram {
     width: 160px;

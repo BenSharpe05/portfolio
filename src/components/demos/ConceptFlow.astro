@@ -114,7 +114,7 @@ const { label, input, hub, output } = Astro.props;
   .concept {
     margin: 0 0 var(--s-3);
   }
-  /* One row at every size: phones get a smaller version of the same picture */
+  /* One row on wide screens; phones stack it (see the end of this file) */
   .stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr) 18px minmax(0, 1fr);
@@ -360,62 +360,81 @@ const { label, input, hub, output } = Astro.props;
     to { clip-path: inset(0 0 0 0); }
   }
 
-  /* Phones: the same picture, smaller */
+  /* Phones: the row turns into a column. Each step's name sits on the left and
+     its card on the right, at full desktop size, so every word stays readable.
+     The arrows point down and the pulse travels down them. */
   @media (max-width: 759px) {
+    .stage {
+      grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+      column-gap: var(--s-4);
+      row-gap: 0;
+      align-items: center;
+    }
+    .node {
+      display: contents;
+    }
+    .label,
+    .email .label,
+    .plan .label {
+      grid-column: 1;
+      width: auto;
+      max-width: none;
+      margin: 0;
+      text-align: left;
+    }
     .card,
     .hub {
-      height: 96px;
+      grid-column: 2;
+      justify-self: center;
     }
-    .hub {
-      width: 96px;
+    .email .label,
+    .email .card {
+      grid-row: 1;
     }
-    .core {
-      width: 56px;
-      height: 56px;
-      font-size: 0.62rem;
+    .agent .label,
+    .agent .hub {
+      grid-row: 3;
     }
-    .tool {
-      display: none;
-    }
-    .mail {
-      gap: 1px;
-      padding: var(--s-2);
-      font-size: 0.56rem;
-    }
-    .mail-head {
-      padding-bottom: 3px;
-    }
-    /* Too narrow for whole sentences: the subject and the key facts only */
-    .mail-head span:not(.subject),
-    .line > span {
-      display: none;
-    }
-    .tidy {
-      padding: var(--s-2);
-      gap: 3px;
-    }
-    .row {
-      gap: 4px;
-      font-size: 0.6rem;
-      padding-bottom: 2px;
-    }
-    .row > span:first-child {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .row .ok {
-      flex: none;
-    }
-    .label span,
-    .row.ready {
-      display: none;
+    .plan .label,
+    .plan .card {
+      grid-row: 5;
     }
     .arrow {
-      align-self: start;
-      width: 100%;
-      height: 1px;
-      margin-top: 48px;
+      grid-column: 2;
+      justify-self: center;
+      width: 1px;
+      height: var(--s-6);
+      margin: var(--s-2) 0;
     }
+    .a1 {
+      grid-row: 2;
+    }
+    .a2 {
+      grid-row: 4;
+    }
+    .arrow::after {
+      top: auto;
+      right: auto;
+      bottom: -1px;
+      left: -3px;
+      border: 3.5px solid transparent;
+      border-top-color: var(--muted);
+      border-bottom: 0;
+    }
+    .pulse {
+      top: 0;
+      left: -3px;
+    }
+    .play .a1 .pulse {
+      animation-name: travel-down;
+    }
+    .play .a2 .pulse {
+      animation-name: travel-down;
+    }
+  }
+  @keyframes travel-down {
+    0% { top: 0; opacity: 1; }
+    90% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
   }
 </style>

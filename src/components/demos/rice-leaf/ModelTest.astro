@@ -284,4 +284,24 @@ const pct = (n: number) => `${Math.round(n)}%`;
     margin: 0;
     font-size: var(--t-lg);
   }
+  /* Phones and tablets: no box around the demo, so it uses the full width;
+     the choices share one row (a long name wraps inside its button) */
+  @media (max-width: 899px) {
+    .test {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .pick {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      justify-self: stretch;
+      width: 100%;
+    }
+    .chip {
+      padding: var(--s-1) var(--s-2);
+      border-radius: var(--radius-lg);
+      line-height: var(--lh-snug);
+    }
+  }
 </style>
