@@ -1,7 +1,7 @@
 ---
 /**
- * Home: the headline claim with a featured project beside it (the first project in the
- * list, with its big numbers), then the project list on a shaded band.
+ * Home: the headline claim with a featured project beside it (the first live project,
+ * with its big numbers), then the project list, grouped by kind, on a shaded band.
  * Layout rules: docs/design-language.md.
  */
 import { getCollection } from 'astro:content';
@@ -13,6 +13,7 @@ const featured = (await getCollection('projects', ({ data }) => data.status === 
   (a, b) => a.data.order - b.data.order,
 )[0];
 ---
+
 
 <BaseLayout>
   <section class="hero">

@@ -50,6 +50,13 @@ Clarity matters most here, so it stays simple (Ben, 2026-12-05):
   clickable without hover. Every new project should have a `stat`, and two or three big `stats` for its page opening
   (Ben, 2026-12-05: every project page shows its key numbers, like Order-reading AI). The card's line (`outcome`) says *what the project does*;
   the number says *the result*. Don't repeat the number in the line (Ben, 2026-12-05).
+- **Grouped by kind** (Ben, 2026-12-19, picked mockup "B" of three): small headings Work
+  (Client, Interview task), University, School, Personal, set from each project's `type`.
+  Projects keep their `order` inside a group, and the groups come in the order of their
+  best-ranked project, so the strongest work still leads. Rejected: one long ranked list, and
+  top three as cards with the rest as slim rows.
+- **Currently working on** ends the list: names only (Catan bot, Dissertation), no link and no
+  description (Ben's choice). Set by `status: in-progress`.
 - The hover preview panel shows on wide screens only; phones go straight to the list.
 
 ## Footer

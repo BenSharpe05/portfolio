@@ -27,7 +27,7 @@ showing.
 | `npm run check:privacy` | Fail on secrets, phone numbers, private files, forbidden names |
 | `npm run check:links` | Fail on broken internal links (run after build) |
 | `npm run verify` | All of the above, in CI order |
-| `node scripts/social-cards.mjs` | Remake the link-preview pictures in `public/social/` (name, outcome line and the three `stats`). Run after changing a project's title, outcome or stats, or adding a project, then bump `SOCIAL_VERSION` in `BaseLayout.astro` so apps drop their cached copy |
+| `node scripts/social-cards.mjs [slug]` | Remake the link-preview pictures in `public/social/` (name, outcome line and the three `stats`); with a slug, only that one. Run after changing a project's title, outcome or stats, or adding a project. The picture URL carries a fingerprint of the file, so nothing to bump |
 
 CI (`.github/workflows/ci.yml`) runs all of these plus Lighthouse (`lighthouserc.json`:
 performance ≥ 90, accessibility ≥ 95, best practices ≥ 95). Don't merge on red.
@@ -40,7 +40,7 @@ performance ≥ 90, accessibility ≥ 95, best practices ≥ 95). Don't merge on
 - `src/layouts/BaseLayout.astro`: page shell (meta tags, header, footer, skip link).
 - `src/components/`: `Button`, `Chip`, `ProjectIndex` (list + live
   preview panel), `CvEntry` (one CV entry as a card), `EmailLink` (assembles the email in the browser), header/footer.
-- `src/components/previews/`: one animated preview per project, picked by `preview.kind` in the
+- `src/components/previews/`: one animated preview per project, picked by `preview.kind` (= its file name) in the
   project's Markdown. CSS-only; they rest on their finished state and play once when a row is
   hovered (nothing moves while the visitor is idle). Reveal with wipes, not fades, so text keeps
   full contrast.
@@ -60,10 +60,13 @@ performance ≥ 90, accessibility ≥ 95, best practices ≥ 95). Don't merge on
   can link its public repo via `links` (only Order Planner has one). The coursework code stays private
   (university rules unclear) and the Collinson system has no repo.
 - `src/content/projects/*.md|mdx`: **one file per project**, schema in `src/content.config.ts`.
-  `status: live | coming-soon | draft`. Adding a project means adding a file; the index scales.
+  `status: live | coming-soon | in-progress | draft` (`in-progress`: named only under "Currently working on").
+  **To add a project, follow `docs/adding-a-project.md`**: a project touches only its own files
+  (content file, `demos/<kind>/` folder, data, `docs/projects/<slug>.md`), so several can be built in parallel.
+  Planned projects already exist as `draft` files with their `order` numbers.
   A `live` project gets a page at `/work/<file name>/` from `src/pages/work/[slug].astro`, in the
   frame in `docs/design-language.md`: opening (title, one line saying what it is (`intro`, else `outcome`), `client` ("Built for" line, every project has one), optional `links` buttons and big `stats`); a shaded band with the overview picture under `leadTitle` (default "How it works"); the demo ("See it work"
-  heading via the demo's `head` slot, then the interactive box; each demo kind in `DEMOS` names its `Overview` and `Demo` components), an optional write-up (MDX body;
+  heading via the demo's `head` slot, then the interactive box; each demo folder's `index.ts` exports its `Overview` and `Demo` components), an optional write-up (MDX body;
   `src/components/project/` has `Flow` and `Cards`), then "How it's built" (`build` field, `HowBuilt.astro`: a closed panel of
   technical facts for engineers, optional chart), then "Behind the project" (`role` field, `MyPart.astro`:
   personal, first person: role/job title as on the CV + one line of context, up to five labelled
@@ -71,8 +74,9 @@ performance ≥ 90, accessibility ≥ 95, best practices ≥ 95). Don't merge on
   from `tags`), then `note`. Every new project should fill in `role`. Ben wanted this section to give
   a sense of him, so it may carry more words than the rest of the page. Vary sentence openings:
   Ben dislikes every passage starting with "I". Ben rejected the heading "My part" (he worked solo).
-- `src/components/demos/`: one interactive demo per project, picked by `demo.kind` (add new kinds to
-  `DEMOS` in `[slug].astro`). A demo opens with a concept picture of the idea (it plays once when
+- `src/components/demos/`: one interactive demo per project, picked by `demo.kind` = a folder
+  `demos/<kind>/` whose `index.ts` exports `Overview` and `Demo` (found by `src/lib/registry.ts`;
+  previews likewise by file name in `previews/`). A demo opens with a concept picture of the idea (it plays once when
   scrolled into view, and on hover/tap), then the input alone with a play button; the run plays only
   on a click. `AgentReplay` replays the Order Planner's real recorded runs
   (`src/data/order-planner/*.json`, copied from the public order-planner repo). The Collinson page

@@ -4,6 +4,9 @@
  * Sets the title, description, social-card tags and fonts, and adds the
  * header, footer and skip link. Pages only supply their own content.
  */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import '@styles/global.css';
 import SiteHeader from '@components/SiteHeader.astro';
 import SiteFooter from '@components/SiteFooter.astro';
@@ -24,10 +27,14 @@ const DEFAULT_DESCRIPTION =
   'Ben Sharpe, AI Engineer in Edinburgh. Built an AI system that saves a tile business 10 hours of admin a week.';
 
 const { title, description = DEFAULT_DESCRIPTION, noindex = false, image = '/social/home.png' } = Astro.props;
-// Bump SOCIAL_VERSION after remaking the pictures (scripts/social-cards.mjs), so apps that
-// cached the old picture (WhatsApp, LinkedIn, Teams) fetch the new one.
-const SOCIAL_VERSION = '2';
-const imageUrl = new URL(`${image}?v=${SOCIAL_VERSION}`, Astro.site);
+// The picture's address carries a fingerprint of the file, so when a picture is remade
+// (scripts/social-cards.mjs) apps that cached the old one (WhatsApp, LinkedIn, Teams)
+// fetch the new one. Nothing to bump by hand. Read at build time (the site is static).
+const version = createHash('sha256')
+  .update(readFileSync(join(process.cwd(), 'public', image)))
+  .digest('hex')
+  .slice(0, 8);
+const imageUrl = new URL(`${image}?v=${version}`, Astro.site);
 const fullTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME} · AI Engineer`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 

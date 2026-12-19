@@ -3,7 +3,7 @@ title: Order-reading AI
 outcome: Reads supplier orders from email into the staff's planning app
 year: 2025
 type: Client
-order: 1
+order: 10
 status: live
 stat:
   value: ~10 hrs
@@ -39,7 +39,7 @@ build:
     - { label: "The app", text: "A Power Apps canvas app, embedded in Microsoft Teams where staff already work, for planning loads and checking flagged rows." }
     - { label: "Usage", text: "127 orders were read in the 28 days to 1 December 2026, about 30 a week." }
 demo:
-  kind: po-ai
+  kind: collinson
   title: See it work
   caption: "A sample purchase order. Press Extract to watch the AI read it."
 ---

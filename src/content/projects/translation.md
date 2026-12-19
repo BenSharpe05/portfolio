@@ -5,7 +5,7 @@ leadTitle: "The lesson: newer isn't always better"
 intro: "I compared two AI designs for translating English to German. The older one won."
 year: 2026
 type: University
-order: 3
+order: 30
 status: live
 stat:
   value: 32.7 vs 28.9

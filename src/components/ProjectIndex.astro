@@ -4,7 +4,10 @@
  * number), with a live preview panel beside it. Each live row is a card with a visible
  * edge and "Open →", so it reads as clickable without hover (phones have none).
  *
- * Reads straight from the projects collection, so adding a project file adds a row.
+ * Reads straight from the projects collection, so adding a project file adds a row
+ * (ordered by `order`), under its group heading (Work, University, School, Personal: from
+ * `type`, groups in order of their first project; chosen by Ben, 2026-12-19). Projects marked `in-progress` are named, without a link, under
+ * "Currently working on" at the end.
  * A project with a `preview` in its front matter gets an animated glimpse of the
  * work in the panel. Nothing moves while the visitor is idle: the panel rests on
  * the first project's finished preview, and hovering, focusing or tapping a row
@@ -13,76 +16,102 @@
  *
  * Reduced motion: previews switch but never animate.
  */
-import { getCollection } from 'astro:content';
-import PoPreview from './previews/PoPreview.astro';
-import AgentLogPreview from './previews/AgentLogPreview.astro';
-import AttentionPreview from './previews/AttentionPreview.astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+import { previewFor } from '../lib/registry';
 
-const projects = (await getCollection('projects', ({ data }) => data.status !== 'draft')).sort(
-  (a, b) => a.data.order - b.data.order,
-);
+type Project = CollectionEntry<'projects'>;
+
+const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const projects = all.filter((p) => p.data.status === 'live' || p.data.status === 'coming-soon');
+const now = all.filter((p) => p.data.status === 'in-progress');
 const withPreview = projects.filter((p) => p.data.preview);
 const firstPreview = withPreview[0]?.id;
 
-const PREVIEWS = {
-  po: PoPreview,
-  'agent-log': AgentLogPreview,
-  attention: AttentionPreview,
-} as const;
+const GROUP: Record<Project['data']['type'], string> = {
+  Client: 'Work',
+  'Interview task': 'Work',
+  University: 'University',
+  School: 'School',
+  Personal: 'Personal',
+};
+
+/** The list in groups, in order of each group's best-ranked project. */
+const groups = [...new Set(projects.map((p) => GROUP[p.data.type]))].map((title) => ({
+  title,
+  items: projects.filter((p) => GROUP[p.data.type] === title),
+}));
 ---
 
 <section class="index" aria-labelledby="projects-title" id="projects">
   <h2 id="projects-title">Projects</h2>
 
   <div class:list={['layout', { 'has-preview': withPreview.length > 0 }]} data-project-index>
-    <ul class="list">
+    <div class="blocks">
       {
-        projects.map((p) => {
-          const live = p.data.status === 'live';
-          const Tag = live ? 'a' : 'div';
-          return (
-            <li>
-              <Tag
-                class:list={['item', { soon: !live, active: p.id === firstPreview }]}
-                href={live ? `/work/${p.id}/` : undefined}
-                data-pv={p.data.preview ? p.id : undefined}
-              >
-                <span class="yr mono">
-                  {p.data.year}
-                  <span class="tp">{p.data.type}</span>
-                </span>
-                <span class="t">
-                  <span class="tt">{p.data.title}</span>
-                  <small>{p.data.outcome}</small>
-                </span>
-                {
-                  p.data.stat && (
-                    <span class="stat">
-                      <b>{p.data.stat.value}</b>
-                      <small>{p.data.stat.label}</small>
-                    </span>
-                  )
-                }
-                {live ? (
-                  <span class="go">
-                    Open <span aria-hidden="true">→</span>
-                  </span>
-                ) : (
-                  <span class="go soon-tag mono">Coming soon</span>
-                )}
-              </Tag>
-            </li>
-          );
-        })
+        groups.map((group) => (
+          <div class="block">
+            <h3 class="group eyebrow">{group.title}</h3>
+            <ul class="list">
+              {group.items.map((p) => {
+                const live = p.data.status === 'live';
+                const Tag = live ? 'a' : 'div';
+                return (
+                  <li>
+                    <Tag
+                      class:list={['item', { soon: !live, active: p.id === firstPreview }]}
+                      href={live ? `/work/${p.id}/` : undefined}
+                      data-pv={p.data.preview ? p.id : undefined}
+                    >
+                      <span class="yr mono">
+                        {p.data.year}
+                        <span class="tp">{p.data.type}</span>
+                      </span>
+                      <span class="t">
+                        <span class="tt">{p.data.title}</span>
+                        <small>{p.data.outcome}</small>
+                      </span>
+                      {p.data.stat && (
+                        <span class="stat">
+                          <b>{p.data.stat.value}</b>
+                          <small>{p.data.stat.label}</small>
+                        </span>
+                      )}
+                      {live ? (
+                        <span class="go">
+                          Open <span aria-hidden="true">→</span>
+                        </span>
+                      ) : (
+                        <span class="go soon-tag mono">Coming soon</span>
+                      )}
+                    </Tag>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
       }
-    </ul>
+
+      {
+        now.length > 0 && (
+          <div class="block now">
+            <h3 class="group eyebrow">Currently working on</h3>
+            <ul class="now-list">
+              {now.map((p) => (
+                <li>{p.data.title}</li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </div>
 
     {
       withPreview.length > 0 && (
         <div class="panel" aria-hidden="true">
           {withPreview.map((p) => {
             const preview = p.data.preview!;
-            const Preview = PREVIEWS[preview.kind];
+            const Preview = previewFor(preview.kind, p.id);
             return (
               <figure class:list={['pv', { show: p.id === firstPreview }]} data-pv={p.id}>
                 <span class="pv-label eyebrow">{p.data.title}</span>
@@ -114,6 +143,20 @@ const PREVIEWS = {
       gap: var(--s-6);
       align-items: start;
     }
+  }
+
+  .blocks {
+    display: grid;
+    gap: var(--s-6);
+    min-width: 0;
+  }
+  .block {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .group {
+    margin: 0;
+    font-size: var(--t-xs);
   }
 
   /* The list: each project is a card with a visible edge, so it reads as clickable */
@@ -224,6 +267,33 @@ const PREVIEWS = {
   .soon.active .t {
     color: var(--fg);
   }
+  /* Currently working on: names only, no link, no description (Ben's choice) */
+  .now-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .now-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: var(--s-2) var(--s-4);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-lg);
+    font-weight: 500;
+  }
+  .now-list li::after {
+    content: 'In progress';
+    font-family: var(--f-mono);
+    font-size: var(--t-xs);
+    font-weight: 400;
+    color: var(--muted);
+  }
+
   /* Narrow screens: year and type on top, title, then the number and "Open" side by side */
   @media (max-width: 700px) {
     .item {
