@@ -31,7 +31,7 @@ export interface Entry {
 }
 
 export const summary =
-  'Analytical problem-solver leveraging a BSc in Artificial Intelligence to bridge technical execution with business strategy. With a proven ability to advise SME leadership, recently delivered a scalable data solution that automates critical workflows eliminating ~10 hours of weekly manual processing for 15+ daily users.';
+  'AI engineer who turns business problems into working AI systems. Worked with the owner of an SME to design and deploy a document-AI pipeline that 15+ staff now use daily, saving around 10 hours of admin a week.';
 
 export const education: Entry[] = [
   {
@@ -39,7 +39,9 @@ export const education: Entry[] = [
     detail: 'BSc Computer Science (Artificial Intelligence)',
     place: 'Edinburgh, Scotland',
     when: '2023 – 2027',
-    points: ['Expected First Class.'],
+    points: [
+      'Expected First Class. Received the Deputy Principal’s Award for academic excellence in every year of study.',
+    ],
   },
   {
     name: 'Franconian International School',
@@ -47,8 +49,9 @@ export const education: Entry[] = [
     place: 'Erlangen, Germany',
     when: '2009 – 2023',
     points: [
-      'Authored a research paper on computational detection of metaphorical language, successfully classifying sentences with 92% accuracy using NLP and logistic regression.',
+      'Authored a research paper detecting metaphors with natural language processing, achieving 92% accuracy.',
     ],
+    project: { href: '/work/spotting-metaphors/', label: 'See the research' },
   },
 ];
 
@@ -60,10 +63,11 @@ export const experience: Entry[] = [
     when: '06/2025 – 10/2025 & 07/2026',
     project: { href: '/work/collinson-ceramics/', label: 'See the system I built, and try it' },
     points: [
-      'Evaluated multiple AI use cases with the SME owner to scope and prioritise business needs, identifying a critical logistics tracking bottleneck to target for automation.',
-      'Architected an end-to-end data orchestration platform (training a custom Azure AI model and integrating it into a cloud pipeline and custom app) through weekly executive presentations dedicated to requirements gathering and iterative feedback, freeing up ~10 hours of the owner’s time per week.',
-      'Acted as the client’s technical advocate during vendor recovery discussions, conducting due diligence on API integrations and assessing current ERP system limitations.',
-      // The PDF's fourth bullet (managing expectations / pushing back) is left out on purpose:
+      'Scoped AI use cases with the owner, identifying manual PDF order entry as the top priority.',
+      'Owned the project end to end, designing and building the full pipeline (Outlook → Power Automate → custom Azure Document Intelligence model → Dataverse → Power Apps in Teams).',
+      'Saves ~10 hours of admin a week for 15+ daily users, with low-confidence fields routed to human review.',
+      'Led weekly client sessions covering requirements, progress presentations and prototype testing.',
+      // The CV's fifth bullet (managing expectations / pushing back) is left out on purpose:
       // the client may read this site. See CLAUDE.md privacy rules.
     ],
   },
@@ -72,29 +76,40 @@ export const experience: Entry[] = [
     detail: 'IT Intern',
     place: 'Nuremberg, Germany',
     when: '06/2021',
-    points: [
-      'Shadowed senior IT engineers during daily operations, observing enterprise coding workflows and internal system administration for a major data analytics provider.',
-      'Assisted in the physical deployment of enterprise server nodes at a commercial data centre, gaining practical exposure to bare-metal infrastructure.',
-    ],
+    points: ['Supported senior IT engineers at a data analytics provider, including server deployment.'],
   },
 ];
 
 export const projects: Entry[] = [
   {
-    name: 'Health Companion App',
-    detail: 'Heriot-Watt University',
+    name: 'Dissertation: LLMs as Designers of Game-Playing AI',
+    detail: 'In progress, due April 2027',
+    when: '2026 – 2027',
     points: [
-      'Served as the designated Scrum Master for a 6-person engineering team, leading regular check-ins and coordinating task delegation to deliver a functional application over a 12-month lifecycle.',
-      'Fostered a collaborative team culture by actively resolving roadblocks and empowering peers.',
+      'Investigating whether a local LLM can design stronger game-playing AI than hand-tuned rules or a standard optimiser, using the board game Catan.',
+      'Built a simulation harness (~4,000 games/hour) in which the LLM writes new code features and weights to improve the agent.',
+      'Built guardrails for safe AI use, validating and auto-repairing all LLM-generated code before it runs.',
     ],
   },
   {
-    name: 'Full-Stack Smart Attendance Platform',
-    detail: 'Franconian International School',
+    name: 'Order Planner AI Agent',
+    detail: 'Agentic AI prototype',
+    when: '2026',
     points: [
-      'Identified a daily loss of teaching time and prototyped a full-stack QR attendance solution (Android, Spring Boot, MariaDB) to automate classroom check-ins and replace manual rollcalls.',
-      'Built a dedicated teacher dashboard and integrated a custom Logistic Regression model to predict and flag students at risk of failing year-end attendance requirements.',
+      'Built a tool-calling LLM agent (Gemini, Python, Streamlit) solo in 3 hours that turns messy customer emails into validated delivery plans.',
+      'Paired LLM planning with deterministic Python validation, so unmeetable orders return options for a human instead of guesses. Pitched to a mock senior leadership team.',
     ],
+    project: { href: '/work/order-planner/', label: 'See the agent at work' },
+  },
+  {
+    name: 'Machine Learning Coursework',
+    detail: 'Heriot-Watt University, team of 5',
+    when: '2026',
+    points: [
+      'Worked in a five-person team on crop recommendation and rice leaf disease classification, owning the neural network workstream.',
+      'Built, trained and tuned convolutional neural networks that identify rice leaf diseases from photos, reaching 74.5% accuracy with the best model.',
+    ],
+    project: { href: '/work/rice-leaf-disease/', label: 'See the rice leaf AI' },
   },
 ];
 
@@ -105,29 +120,18 @@ export interface SkillGroup {
 
 export const skills: SkillGroup[] = [
   {
-    label: 'Business & Consulting',
-    items: ['Requirements Gathering', 'Stakeholder Management', 'Agile (Scrum)', 'Process Automation'],
+    label: 'AI & Machine Learning',
+    items: ['LLM Agents & Tool Calling', 'PyTorch', 'Computer Vision', 'NLP', 'Azure AI', 'Neural Networks'],
   },
-  { label: 'Cloud & Data Platforms', items: ['Microsoft Power Platform', 'Microsoft Azure AI', 'MariaDB'] },
-  { label: 'Analytics & Programming', items: ['Java', 'Python', 'NLP', 'GitHub CI/CD'] },
+  {
+    label: 'Building & Platforms',
+    items: ['Python', 'Java', 'Streamlit', 'Ollama', 'Microsoft Power Platform', 'Git', 'AI-Assisted Development'],
+  },
+  { label: 'Business', items: ['Requirements Gathering', 'Stakeholder Management', 'Presenting to Leadership'] },
 ];
 
 export const interests: Entry[] = [
-  {
-    name: 'Competitive Board Gaming',
-    detail: '#1 Ranked Catan player in Scotland',
-    points: ['Demonstrates a strong aptitude for strategic planning and negotiation.'],
-  },
-  {
-    name: 'Badminton',
-    detail: 'University 2nd Team',
-    points: ['Compete in regional matches, developing strong discipline and teamwork.'],
-  },
-  {
-    name: 'Poker Society',
-    detail: 'Treasurer',
-    points: [
-      'Actively study Game Theory Optimal strategy and probability models to make purely data-driven decisions.',
-    ],
-  },
+  { name: 'Competitive Board Gaming', detail: '#2 Ranked Catan player in Scotland', points: [] },
+  { name: 'Badminton', detail: 'University 2nd Team', points: [] },
+  { name: 'Poker Society', detail: 'Treasurer', points: [] },
 ];
