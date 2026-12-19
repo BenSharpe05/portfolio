@@ -1,0 +1,84 @@
+---
+/**
+ * MOCKUP ONLY. The tour's wayfinding bar: which stop you're on, how many are left,
+ * and a way out. It keeps the same view-transition name on every stop, so it stays
+ * put while the page content slides beneath it.
+ */
+interface Props {
+  stop: number;
+  total: number;
+  label: string;
+}
+const { stop, total, label } = Astro.props;
+---
+
+<div class="tourbar">
+  <div class="container in">
+    <p class="where">
+      <span class="mono">Stop {stop} of {total}</span>
+      <strong>{label}</strong>
+    </p>
+    <ol class="segs" aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => <li class:list={{ done: i < stop }} />)}
+    </ol>
+    <a class="exit" href="/mock/b/">Exit tour</a>
+  </div>
+</div>
+
+<style>
+  .tourbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    view-transition-name: tourbar;
+  }
+  .in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s-2) var(--s-4);
+    align-items: center;
+    padding-block: var(--s-2);
+  }
+  .where {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s-3);
+    align-items: baseline;
+    font-size: var(--t-sm);
+  }
+  .where .mono {
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .where strong {
+    font-weight: 500;
+  }
+  .segs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-auto-flow: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .segs li {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line);
+    transition: background-color var(--dur-slow) var(--ease-out);
+  }
+  .segs li.done {
+    background: var(--fg);
+  }
+  .exit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+</style>

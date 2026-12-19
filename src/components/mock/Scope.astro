@@ -1,0 +1,47 @@
+---
+/** MOCKUP ONLY. The scope mark: what kind of work a project was. Live systems get a solid dot. */
+interface Props {
+  text: string;
+  live?: boolean | undefined;
+  big?: boolean;
+}
+const { text, live = false, big = false } = Astro.props;
+---
+
+<p class:list={['scope', { live, big }]}><span class="dot" aria-hidden="true"></span>{text}</p>
+
+<style>
+  .scope {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    width: fit-content;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font: 500 var(--t-xs) / 1.4 var(--f-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border: 1px solid var(--muted);
+    border-radius: 50%;
+  }
+  .live {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+  .live .dot {
+    border-color: var(--fg);
+    background: var(--fg);
+    box-shadow: 0 0 0 3px rgb(236 238 241 / 0.15);
+  }
+  .big {
+    padding: 6px 12px;
+    font-size: var(--t-sm);
+  }
+</style>

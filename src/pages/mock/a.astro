@@ -1,0 +1,289 @@
+---
+/**
+ * MOCKUP A (one-scroll story): one page carries everything. On wide screens your name,
+ * claim and a chapter list stay put on the left while the story scrolls on the right;
+ * the chapter on screen lights up in the list (like Brittany Chiang's site).
+ * Every project is in the story, but at three sizes: the live system biggest,
+ * two projects medium, the rest as slim rows. Hidden page (noindex).
+ */
+import '@components/mock/motion.css';
+import { getEntry } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Button from '@components/Button.astro';
+import Scope from '@components/mock/Scope.astro';
+import CollinsonStory from '@components/mock/CollinsonStory.astro';
+import Feature from '@components/mock/Feature.astro';
+import MoreWork from '@components/mock/MoreWork.astro';
+import PlayOnView from '@components/mock/PlayOnView.astro';
+import { chapters } from '@components/mock/journey';
+
+const [live, interview, uni] = chapters as [(typeof chapters)[0], (typeof chapters)[0], (typeof chapters)[0]];
+const cc = (await getEntry('projects', live.slug))!;
+const nav = [
+  { id: 'live', label: live.nav },
+  { id: 'interview', label: interview.nav },
+  { id: 'uni', label: uni.nav },
+  { id: 'more', label: 'More projects' },
+  { id: 'about', label: 'About me' },
+];
+---
+
+<BaseLayout title="Mockup A: one-scroll story" noindex>
+  <div class="mock-progress" aria-hidden="true"></div>
+  <div class="container split">
+    <aside class="side">
+      <p class="who">
+        <strong>Ben Sharpe</strong>
+        <span class="mono">AI Engineer · Graduating 2027 · Edinburgh</span>
+      </p>
+      <h1>My AI system saves a tile business 10 hours of admin a week.</h1>
+      <nav aria-label="On this page">
+        <ol class="spy" data-spy-list>
+          {
+            nav.map((n, i) => (
+              <li>
+                <a href={`#${n.id}`} data-spy={n.id}>
+                  <span class="bar" aria-hidden="true" />
+                  <span class="mono">0{i + 1}</span> {n.label}
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+      <div class="cta">
+        <Button href="/cv/" variant="ghost">View CV</Button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <section id="live" tabindex="-1" class="chapter" aria-labelledby="live-t">
+        <div class="head">
+          <Scope text={live.scope} live big />
+          <h2 id="live-t"><a href={`/work/${cc.id}/`} style={`view-transition-name: t-${cc.id}`}>{cc.data.title}</a></h2>
+          <p class="line">{live.line}</p>
+        </div>
+        <CollinsonStory variant="stacked" />
+        <dl class="nums">
+          {
+            cc.data.stats.map((s) => (
+              <div>
+                <dd>{s.value}</dd>
+                <dt>{s.label}</dt>
+              </div>
+            ))
+          }
+        </dl>
+        <Button href={`/work/${cc.id}/`}>See the whole project <span aria-hidden="true">→</span></Button>
+      </section>
+
+      <section id="interview" tabindex="-1" class="chapter" aria-label={interview.nav}>
+        <Feature chapter={interview} compact />
+      </section>
+
+      <section id="uni" tabindex="-1" class="chapter" aria-label={uni.nav}>
+        <Feature chapter={uni} compact />
+      </section>
+
+      <section id="more" tabindex="-1" class="chapter" aria-labelledby="more-t">
+        <h2 id="more-t" class="small-h">More projects</h2>
+        <MoreWork />
+      </section>
+
+      <section id="about" tabindex="-1" class="chapter" aria-labelledby="about-t">
+        <h2 id="about-t" class="small-h">About me</h2>
+        <p class="about-big">I build what solves the problem. Usually, that’s AI.</p>
+        <p class="line">Final-year Computer Science (AI) student at Heriot-Watt, looking for graduate AI roles from summer 2027.</p>
+        <Button href="/about/" variant="ghost">More about me</Button>
+      </section>
+    </div>
+  </div>
+  <PlayOnView />
+</BaseLayout>
+
+<style>
+  .split {
+    display: grid;
+    gap: var(--s-7);
+    padding-block: var(--s-7) var(--s-8);
+  }
+  @media (min-width: 1000px) {
+    .split {
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: var(--s-8);
+    }
+    .side {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      padding-block: var(--s-7);
+      margin-block: calc(-1 * var(--s-7)) 0;
+    }
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-5);
+  }
+  .who {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .who strong {
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+  }
+  .who span {
+    font-size: var(--t-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    font-size: var(--t-2xl);
+    font-weight: 400;
+    line-height: var(--lh-snug);
+    color: var(--muted);
+  }
+  .spy {
+    /* Native scrollspy: the browser marks the link whose section is in view */
+    scroll-target-group: auto;
+    display: none;
+    margin: var(--s-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 1000px) {
+    .spy {
+      display: grid;
+    }
+    .cta {
+      margin-top: auto;
+    }
+  }
+  .spy a {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-height: 44px;
+    font-size: var(--t-sm);
+    color: var(--muted);
+    text-decoration: none;
+    transition: color var(--dur) var(--ease-out);
+  }
+  .spy .bar {
+    width: 24px;
+    height: 1px;
+    background: var(--muted);
+    transition: width var(--dur-slow) var(--ease-out), background-color var(--dur) var(--ease-out);
+  }
+  .spy a:hover,
+  .spy a:is(:target-current, .on) {
+    color: var(--fg);
+  }
+  .spy a:is(:target-current, .on) .bar {
+    width: 56px;
+    background: var(--fg);
+  }
+  .main {
+    display: grid;
+    gap: var(--s-9);
+  }
+  .chapter {
+    display: grid;
+    gap: var(--s-6);
+    justify-items: start;
+    scroll-margin-top: var(--s-7);
+  }
+  .chapter > :global(*) {
+    width: 100%;
+  }
+  .chapter > :global(.btn) {
+    width: auto;
+  }
+  .head {
+    display: grid;
+    gap: var(--s-4);
+    justify-items: start;
+  }
+  #live h2 {
+    font-size: var(--t-display);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-tight);
+    margin-left: var(--display-inset);
+  }
+  #live h2 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .line {
+    max-width: 48ch;
+    font-size: var(--t-lg);
+    color: var(--muted);
+  }
+  .nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-6);
+    margin: 0;
+  }
+  .nums div {
+    display: grid;
+    gap: 2px;
+    padding-left: var(--s-4);
+    border-left: 1px solid var(--muted);
+  }
+  .nums dd {
+    margin: 0;
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+  }
+  .nums dt {
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .small-h {
+    font-size: var(--t-xs);
+    font-family: var(--f-mono);
+    font-weight: 500;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .about-big {
+    max-width: 22ch;
+    font-size: var(--t-3xl);
+    line-height: var(--lh-tight);
+  }
+</style>
+
+<script>
+  // Scrollspy. Where the browser does it natively (scroll-target-group), we only mirror the
+  // highlighted link into aria-current for screen readers; elsewhere a small observer does it.
+  const list = document.querySelector<HTMLElement>('[data-spy-list]');
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-spy]')];
+  const mark = (current: Element | null) =>
+    links.forEach((l) => {
+      l.classList.toggle('on', l === current);
+      l.setAttribute('aria-current', String(l === current));
+    });
+  if (list && CSS.supports('scroll-target-group: auto')) {
+    const sync = () => mark(list.querySelector('a:target-current'));
+    sync();
+    document.addEventListener('scrollend', sync);
+  } else {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) mark(links.find((l) => l.dataset['spy'] === e.target.id) ?? null);
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    links.forEach((l) => {
+      const el = document.getElementById(l.dataset['spy']!);
+      if (el) io.observe(el);
+    });
+  }
+</script>

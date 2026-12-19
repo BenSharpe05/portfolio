@@ -1,0 +1,217 @@
+---
+/**
+ * MOCKUP B: one stop of the tour. Stops 1 to 3 are the three main projects, each cut down
+ * to its scope, one line, numbers and overview picture; stop 4 lists everything else and
+ * how to get in touch. Moving forward slides the page left, back slides it right, while
+ * the tour bar stays put. Hidden page (noindex).
+ */
+import type { GetStaticPaths } from 'astro';
+import { getEntry } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Button from '@components/Button.astro';
+import Scope from '@components/mock/Scope.astro';
+import TourBar from '@components/mock/TourBar.astro';
+import CollinsonStory from '@components/mock/CollinsonStory.astro';
+import MoreWork from '@components/mock/MoreWork.astro';
+import PlayOnView from '@components/mock/PlayOnView.astro';
+import '@components/mock/motion.css';
+import { chapters } from '@components/mock/journey';
+import { demoFor } from '../../../lib/registry';
+
+export const getStaticPaths = (() => [1, 2, 3, 4].map((n) => ({ params: { stop: String(n) } }))) satisfies GetStaticPaths;
+
+const n = Number(Astro.params.stop);
+const total = 4;
+const chapter = chapters[n - 1];
+const p = chapter ? (await getEntry('projects', chapter.slug))! : undefined;
+const Overview = p?.data.demo ? demoFor(p.data.demo.kind, p.id).Overview : undefined;
+const next = chapters[n];
+---
+
+<BaseLayout title={`Mockup B: tour stop ${n}`} noindex>
+  <script is:inline>
+    // Tour direction for the page transition: forward slides left, back slides right.
+    window.addEventListener('pagereveal', (e) => {
+      const a = window.navigation && window.navigation.activation;
+      if (!e.viewTransition || !a || !a.from) return;
+      const num = (u) => Number((/\/mock\/b\/(\d)\//.exec(u || '') || [])[1] || 0);
+      const from = num(a.from.url);
+      const to = num(a.entry.url);
+      if (from && to) e.viewTransition.types.add(to > from ? 'forward' : 'backward');
+    });
+  </script>
+  <TourBar stop={n} total={total} label={chapter ? chapter.nav : 'Everything else'} />
+
+  {
+    chapter && p ? (
+      <>
+        <header class="container head">
+          <Scope text={chapter.scope} live={chapter.live} big={chapter.live === true} />
+          <h1>
+            <a href={`/work/${p.id}/`} style={`view-transition-name: t-${p.id}`}>
+              {p.data.title}
+            </a>
+          </h1>
+          <p class="line">{chapter.line}</p>
+          <dl class="nums">
+            {p.data.stats.map((s) => (
+              <div>
+                <dd>{s.value}</dd>
+                <dt>{s.label}</dt>
+              </div>
+            ))}
+          </dl>
+        </header>
+        <section class="band">
+          <div class="container">{chapter.live ? <CollinsonStory variant="sticky" /> : Overview && <Overview />}</div>
+        </section>
+      </>
+    ) : (
+      <section class="container head">
+        <h1>That’s the tour.</h1>
+        <p class="line">Here’s everything else I’ve built, from university and school.</p>
+        <div class="more">
+          <MoreWork />
+        </div>
+      </section>
+    )
+  }
+
+  <nav class="container nav" aria-label="Tour">
+    {
+      next ? (
+        <Button href={`/mock/b/${n + 1}/`}>
+          Next stop: {next.nav} <span aria-hidden="true">→</span>
+        </Button>
+      ) : n < total ? (
+        <Button href={`/mock/b/${n + 1}/`}>
+          Last stop: everything else <span aria-hidden="true">→</span>
+        </Button>
+      ) : (
+        <Button href="/cv/">View my CV</Button>
+      )
+    }
+    {
+      n > 1 && (
+        <Button href={`/mock/b/${n - 1}/`} variant="ghost">
+          <span aria-hidden="true">←</span> Back
+        </Button>
+      )
+    }
+    {p && <a class="full" href={`/work/${p.id}/`}>Open the full project page</a>}
+  </nav>
+  <PlayOnView />
+</BaseLayout>
+
+<style>
+  .head {
+    display: grid;
+    gap: var(--s-4);
+    justify-items: start;
+    padding-block: var(--s-7) var(--s-7);
+  }
+  h1 {
+    font-size: var(--t-display);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-tight);
+    margin-left: var(--display-inset);
+  }
+  h1 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .line {
+    max-width: 52ch;
+    font-size: var(--t-lg);
+    color: var(--muted);
+  }
+  .nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-6);
+    margin: var(--s-3) 0 0;
+  }
+  .nums div {
+    display: grid;
+    gap: 2px;
+    padding-left: var(--s-4);
+    border-left: 1px solid var(--muted);
+  }
+  .nums dd {
+    margin: 0;
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+  }
+  .nums dt {
+    max-width: 24ch;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .band {
+    padding-block: var(--s-8);
+    background: var(--surface);
+  }
+  .more {
+    width: 100%;
+    max-width: 760px;
+    margin-top: var(--s-4);
+  }
+  .nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-4);
+    padding-block: var(--s-7) var(--s-8);
+  }
+  .nav > :global(.btn:first-child) {
+    min-height: 56px;
+    padding-inline: var(--s-6);
+    font-size: var(--t-base);
+  }
+  .full {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+
+  /* Directional slide between stops; the tour bar (its own transition name) stays put */
+  @keyframes tour-out-left {
+    to {
+      opacity: 0;
+      transform: translateX(-48px);
+    }
+  }
+  @keyframes tour-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(48px);
+    }
+  }
+  @keyframes tour-out-right {
+    to {
+      opacity: 0;
+      transform: translateX(48px);
+    }
+  }
+  @keyframes tour-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-48px);
+    }
+  }
+  :global(html:active-view-transition-type(forward)::view-transition-old(root)) {
+    animation: 220ms ease-in both tour-out-left;
+  }
+  :global(html:active-view-transition-type(forward)::view-transition-new(root)) {
+    animation: 380ms var(--ease-out) 60ms both tour-in-right;
+  }
+  :global(html:active-view-transition-type(backward)::view-transition-old(root)) {
+    animation: 220ms ease-in both tour-out-right;
+  }
+  :global(html:active-view-transition-type(backward)::view-transition-new(root)) {
+    animation: 380ms var(--ease-out) 60ms both tour-in-left;
+  }
+</style>

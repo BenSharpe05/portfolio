@@ -166,3 +166,37 @@ button {
     margin: 12mm 14mm;
   }
 }
+
+/*
+ * MOCKUP (design overhaul planning, 2026-12-19): smooth hand-off between pages.
+ * The old page fades out, the new one rises in; an element with the same
+ * view-transition-name on both pages (a project's title) glides into place.
+ * Browsers without support just load the page as before.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+::view-transition-old(root) {
+  animation: 180ms var(--ease-out) both vt-out;
+}
+::view-transition-new(root) {
+  animation: 340ms var(--ease-out) 60ms both vt-in;
+}
+::view-transition-group(*) {
+  animation-duration: 450ms;
+  animation-timing-function: var(--ease-out);
+}

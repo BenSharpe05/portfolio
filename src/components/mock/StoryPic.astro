@@ -1,0 +1,141 @@
+---
+/**
+ * MOCKUP ONLY. One picture per step of the Collinson story. All data is invented.
+ * 1 an order email arrives, 2 the AI reads it, 3 a person checks the unsure figure,
+ * 4 it lands in the planning app.
+ */
+import Po from '@components/previews/po.astro';
+interface Props {
+  n: 1 | 2 | 3 | 4;
+}
+const { n } = Astro.props;
+---
+
+<div class="pic" aria-hidden="true">
+  {
+    n === 1 && (
+      <div class="mail">
+        <p class="mono row"><span>From</span> A tile supplier</p>
+        <p class="mono row"><span>Subject</span> New purchase order</p>
+        <i style="width:80%" /><i style="width:62%" /><i style="width:70%" />
+        <p class="att mono">▤ purchase-order.pdf</p>
+      </div>
+    )
+  }
+  {
+    n === 2 && (
+      <div class="read">
+        <Po />
+      </div>
+    )
+  }
+  {
+    n === 3 && (
+      <div class="check">
+        <p class="mono row ok"><span>Product</span> Matt white wall tile <b>97%</b></p>
+        <p class="mono row ok"><span>Haulier</span> Northern Freight <b>93%</b></p>
+        <p class="mono row low"><span>Quantity</span> 240 boxes <b>64%</b></p>
+        <p class="flag">⚑ Not sure: a person checks it against the PDF</p>
+      </div>
+    )
+  }
+  {
+    n === 4 && (
+      <div class="app">
+        <p class="app-top mono">Planner · Week 3</p>
+        <p class="mono tr th"><span>Arrives</span><span>Product</span><span>Qty</span></p>
+        <p class="mono tr"><span>Mon 12</span><span>Grey floor tile</span><span>180</span></p>
+        <p class="mono tr new"><span>Tue 13</span><span>Matt white wall tile</span><span>240</span></p>
+        <p class="mono tr"><span>Thu 15</span><span>Oak effect plank</span><span>96</span></p>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .pic {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 220px;
+    padding: var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+  }
+  .pic > div {
+    width: 100%;
+    max-width: 380px;
+  }
+  .row {
+    display: flex;
+    gap: var(--s-3);
+    margin: 0 0 var(--s-2);
+    font-size: var(--t-sm);
+  }
+  .row span {
+    min-width: 72px;
+    color: var(--muted);
+  }
+  .mail i {
+    display: block;
+    height: 8px;
+    margin: var(--s-3) 0;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .att {
+    width: fit-content;
+    margin-top: var(--s-4);
+    padding: 6px 10px;
+    border: 1px solid var(--muted);
+    border-radius: var(--radius-sm);
+    font-size: var(--t-xs);
+  }
+  .read {
+    display: grid;
+    justify-items: center;
+  }
+  .check .row b {
+    margin-left: auto;
+    font-weight: 500;
+  }
+  .check .low {
+    padding: 6px 8px;
+    margin-inline: -8px;
+    border: 1px dashed var(--fg);
+    border-radius: var(--radius-sm);
+  }
+  .flag {
+    margin-top: var(--s-3);
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .app-top {
+    margin-bottom: var(--s-3);
+    font-size: var(--t-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .tr {
+    display: grid;
+    grid-template-columns: 64px 1fr 40px;
+    gap: var(--s-3);
+    padding: 6px 0;
+    margin: 0;
+    border-top: 1px solid var(--line);
+    font-size: var(--t-xs);
+  }
+  .th {
+    color: var(--muted);
+    border-top: 0;
+  }
+  .new {
+    margin-inline: -8px;
+    padding-inline: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--raise);
+    outline: 1px solid var(--fg);
+  }
+</style>

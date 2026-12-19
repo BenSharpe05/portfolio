@@ -1,0 +1,112 @@
+---
+/**
+ * MOCKUP B (a tour across pages): the home page offers one obvious route, "Start the tour".
+ * Each stop is a short page; "Next stop" carries on. Browsing everything is still possible
+ * below. Hidden page (noindex).
+ */
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Button from '@components/Button.astro';
+import ProjectIndex from '@components/ProjectIndex.astro';
+import { chapters } from '@components/mock/journey';
+---
+
+<BaseLayout title="Mockup B: a tour across pages" noindex>
+  <section class="container hero">
+    <p class="who">
+      <strong>Ben Sharpe</strong>
+      <span class="mono">AI Engineer · Final-year student, graduating 2027 · Edinburgh</span>
+    </p>
+    <h1>My AI system saves a tile business 10 hours of admin a week.</h1>
+    <div class="start">
+      <Button href="/mock/b/1/">Start the tour <span aria-hidden="true">→</span></Button>
+      <p class="hint">4 short stops, about 2 minutes</p>
+    </div>
+    <ol class="stops">
+      {
+        chapters.map((c, i) => (
+          <li>
+            <span class="mono">{i + 1}</span> {c.nav}
+          </li>
+        ))
+      }
+      <li><span class="mono">4</span> Everything else, and how to reach me</li>
+    </ol>
+    <a class="browse" href="#projects">Or browse all projects</a>
+  </section>
+  <div class="band">
+    <div class="container"><ProjectIndex /></div>
+  </div>
+</BaseLayout>
+
+<style>
+  .hero {
+    display: grid;
+    gap: var(--s-5);
+    justify-items: start;
+    min-height: min(80vh, 760px);
+    align-content: center;
+    padding-block: var(--s-7);
+  }
+  .who {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .who strong {
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+  }
+  .who span {
+    font-size: var(--t-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    max-width: 20ch;
+    font-size: var(--t-4xl);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+  }
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-4);
+    margin-top: var(--s-3);
+  }
+  .start :global(.btn) {
+    min-height: 56px;
+    padding-inline: var(--s-6);
+    font-size: var(--t-base);
+  }
+  .hint {
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .stops {
+    display: grid;
+    gap: var(--s-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .stops .mono {
+    display: inline-block;
+    width: 1.5em;
+  }
+  .browse {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .band {
+    padding-block: var(--s-7) var(--s-8);
+    background: var(--surface);
+  }
+</style>
