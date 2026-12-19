@@ -19,9 +19,13 @@ const { e } = Astro.props;
     <span class="detail">{e.detail}</span>
     {e.place && <span>· {e.place}</span>}
   </p>
-  <ul>
-    {e.points.map((pt) => <li>{pt}</li>)}
-  </ul>
+  {
+    e.points.length > 0 && (
+      <ul>
+        {e.points.map((pt) => <li>{pt}</li>)}
+      </ul>
+    )
+  }
   {
     e.project && (
       <a class="proj" href={e.project.href}>

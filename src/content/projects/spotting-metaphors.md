@@ -11,6 +11,9 @@ status: live
 stat:
   value: 92%
   label: of metaphors caught
+preview:
+  kind: metaphors
+  caption: "How far apart the two compared words are. Far apart means a metaphor."
 stats:
   - { value: "92%", label: "of metaphors caught by the best method" }
   - { value: "6", label: "ways of measuring meaning compared" }
@@ -23,7 +26,7 @@ role:
   title: IB Extended Essay
   summary: "A research paper written alone in my last year of school, alongside the IB diploma."
   points:
-    - { title: "The question", text: "Metaphors turn up in about one sentence in three, and they're the hardest language device for a computer to read. If one could be spotted, simpler ones like similes should follow." }
+    - { title: "The question", text: "Metaphors turn up in about one sentence in three, and they’re the hardest language device for a computer to read. If one could be spotted, simpler ones like similes should follow." }
     - { title: "What I did", text: "Adapting an open-source metaphor detector, I set up the experiment around it: six ways of scoring how close two words are in meaning, each turned into a yes-or-no call with logistic regression." }
     - { title: "A fair test", text: "No ready-made test set fitted, so I wrote 100 sentences in pairs. Each metaphor has a literal twin with the same shape, so only the meaning changes." }
     - { title: "What I learnt", text: "The simplest measure scored best, and the method leans towards calling things metaphors. Writing my own test data also taught me how much a result depends on it." }
@@ -38,6 +41,6 @@ build:
 demo:
   kind: metaphors
   title: See it work
-  caption: "Pick a pair of sentences and press Check. It finds the two things being compared and counts the steps between them in a family tree of English words."
-note: "The demo's word chains were recomputed for this page with WordNet and the path distance method, taking each word's most common meaning; its 9-step cutoff comes from refitting on my 100 test sentences, which gives the same 74% accuracy as in the essay."
+  caption: "Pick a pair of sentences and press Check to count the steps between the two things being compared."
+note: "The demo’s word chains were worked out again for this page and give the same 74% accuracy as the essay."
 ---
