@@ -122,11 +122,6 @@ const answer = 'Rice Blast';
     color: var(--muted);
     font-size: var(--t-xl);
   }
-  @media (max-width: 759px) {
-    .arrow {
-      transform: rotate(90deg);
-    }
-  }
   .ai-box {
     display: grid;
     gap: var(--s-1);
@@ -228,6 +223,58 @@ const answer = 'Rice Blast';
   @media (prefers-reduced-motion: reduce) {
     :global(.play) :is(.arrow, .answers .pick, .layers rect) {
       animation: none;
+    }
+  }
+  /* Phones: one card with a row per step (its label on the left), instead of
+     three tall boxes; the two results sit side by side. Fits on one screen. */
+  @media (max-width: 759px) {
+    .flow {
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--bg);
+    }
+    .step {
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      align-items: center;
+      gap: var(--s-3);
+      padding: var(--s-3) var(--s-4);
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+    .step:not(:first-child) {
+      border-top: 1px solid var(--line);
+    }
+    .arrow,
+    .layers {
+      display: none;
+    }
+    .pic {
+      max-width: 200px;
+    }
+    .ai-box strong {
+      font-size: var(--t-lg);
+    }
+    .answers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s-1);
+      font-size: var(--t-sm);
+    }
+    .answers li {
+      padding: 0 6px;
+    }
+    .lesson {
+      grid-template-columns: 1fr 1fr;
+    }
+    .case {
+      grid-template-columns: 1fr;
+      gap: var(--s-2);
+      padding: var(--s-3);
+    }
+    .case strong {
+      font-size: var(--t-xl);
     }
   }
 </style>

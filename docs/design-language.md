@@ -92,6 +92,23 @@ No divider lines.
 - Demos never open on an empty box: they rest on their finished result shown quietly (grey
   text, faint squares), and the button replays it bright.
 
+## Phones
+
+Agreed with Ben on 2026-12-19: page layouts already worked on phones; the overview pictures and
+demos didn't, because they were desktop layouts squeezed into a column. Desktop stays as it is;
+below 760px (pictures) and 900px (demos) they get their own arrangement:
+
+- **Button and result on one screen.** A demo's parts that sit side by side on desktop share
+  one spot on a phone, with a switch above (Order Planner: Email / Agent / Plan; Order-reading
+  AI: The order / AI results; Attendance: the chart replaces the list, with "All students" to
+  go back). Pressing play brings up the result in that same spot. The tallest part sets the
+  height, so nothing jumps.
+- **No box inside a box.** A demo drops its outer panel and uses the full width.
+- **Choices on one row** of equal buttons; a long name wraps inside its button.
+- **Overview pictures as short rows**: a small picture (or big number) on the left, its words
+  on the right, rather than a tall stack of cards.
+- 12px text and 44px tap targets, as everywhere.
+
 ## Other standing rules
 
 See `CLAUDE.md` (Design rules, Privacy rules) for the rest: dark mono palette with no accent

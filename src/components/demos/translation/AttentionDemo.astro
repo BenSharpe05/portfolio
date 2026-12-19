@@ -442,4 +442,37 @@ const headCh = Math.max(...sentences.flatMap((s) => s.en.map((e) => e.length)));
     font-weight: 500;
     color: var(--fg);
   }
+  /* Phones and tablets: no box around the demo; the three sentences on one row;
+     the grid straight under the English (it writes the German at the end of
+     each row, so the separate "German out" line is left out). */
+  @media (max-width: 899px) {
+    .attn {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .bar {
+      display: grid;
+      justify-items: start;
+    }
+    .pick {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      justify-self: stretch;
+    }
+    .chip {
+      padding: var(--s-1) var(--s-2);
+      border-radius: var(--radius-lg);
+      line-height: var(--lh-snug);
+    }
+    .sent {
+      grid-template-areas:
+        'in'
+        'grid'
+        'read';
+    }
+    .out {
+      display: none;
+    }
+  }
 </style>

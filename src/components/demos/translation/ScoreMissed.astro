@@ -55,6 +55,14 @@ import { MISS } from '@data/translation/results';
       padding: var(--s-5);
     }
   }
+  /* Phones and tablets: no box, the example uses the full width */
+  @media (max-width: 899px) {
+    .miss {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+  }
   .en {
     display: flex;
     flex-wrap: wrap;

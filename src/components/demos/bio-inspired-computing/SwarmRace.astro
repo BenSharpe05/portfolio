@@ -446,7 +446,7 @@ const payload = JSON.stringify({
   /* Narrow screens draw the chart near 1:1, so the labels need real sizes (12px minimum) */
   @media (max-width: 899px) {
     .tick {
-      font-size: 11px;
+      font-size: 12px;
     }
     .end {
       font-size: 12px;
@@ -466,5 +466,20 @@ const payload = JSON.stringify({
   }
   [data-state='rest'] .swarm .acc {
     color: var(--muted);
+  }
+  /* Phones and tablets: no box around the demo, so it uses the full width.
+     Each lane's name and score stack, so the two lanes line up. */
+  @media (max-width: 899px) {
+    .race {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .who {
+      flex-direction: column;
+    }
+    .how {
+      min-height: calc(3 * 1lh);
+    }
   }
 </style>
