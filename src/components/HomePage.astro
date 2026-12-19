@@ -1,0 +1,201 @@
+---
+/**
+ * Home page body: the headline claim with a featured project beside it (the first live
+ * project, with its big numbers), then the project list on a shaded band.
+ * Layout rules: docs/design-language.md. The props only exist for the layout mockups.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Button from '@components/Button.astro';
+import ProjectIndex from '@components/ProjectIndex.astro';
+
+type IndexProps = Parameters<typeof ProjectIndex>[0];
+interface Props {
+  layout?: IndexProps['layout'];
+  items?: IndexProps['items'];
+  hrefs?: IndexProps['hrefs'];
+  /** Mockups only: a title and hide-from-search, so a mockup never passes as the real page. */
+  mock?: string;
+}
+
+const { layout, items, hrefs, mock } = Astro.props;
+const featured = (await getCollection('projects', ({ data }) => data.status === 'live')).sort(
+  (a, b) => a.data.order - b.data.order,
+)[0];
+---
+
+
+<BaseLayout {...(mock ? { title: mock, noindex: true } : {})}>
+  <slot name="banner" />
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-text">
+        <p class="who">
+          <strong>Ben Sharpe</strong>
+          <span class="mono">AI Engineer · Final-year student, graduating 2027 · Edinburgh</span>
+        </p>
+        <h1>My AI system saves a tile business 10 hours of admin a week.</h1>
+        <div class="cta">
+          <Button href="#projects">See my projects</Button>
+          <Button href="/cv/" variant="ghost">View CV</Button>
+        </div>
+      </div>
+
+      {
+        featured && (
+          <a class="featured" href={`/work/${featured.id}/`}>
+            <span class="eyebrow">Featured project · {featured.data.type}</span>
+            <span class="f-title">{featured.data.title}</span>
+            {featured.data.client && (
+              <span class="f-for">
+                Built for <strong>{featured.data.client.name}</strong>
+              </span>
+            )}
+            {featured.data.stats.length > 0 && (
+              <span class="f-stats">
+                {featured.data.stats.map((s) => (
+                  <span class="f-stat">
+                    <b>{s.value}</b>
+                    <small>{s.label}</small>
+                  </span>
+                ))}
+              </span>
+            )}
+            <span class="f-go">
+              Open the project <span aria-hidden="true">→</span>
+            </span>
+          </a>
+        )
+      }
+    </div>
+  </section>
+
+  <div class="band">
+    <div class="container">
+      <ProjectIndex {...(layout && { layout })} {...(items && { items })} {...(hrefs && { hrefs })} />
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .hero-grid {
+    display: grid;
+    gap: var(--s-6);
+    padding-block: var(--s-7) var(--s-8);
+  }
+  @media (min-width: 1000px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: var(--s-7);
+      align-items: center;
+    }
+  }
+  .hero-text {
+    display: grid;
+    gap: var(--s-5);
+  }
+  /* Who: the name as a label above the claim */
+  .who {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .who strong {
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-tight);
+  }
+  .who span {
+    font-size: var(--t-xs);
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* The claim is the headline: what a recruiter should remember */
+  h1 {
+    max-width: 20ch;
+    font-size: var(--t-4xl);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+
+  /* The featured project: proof on the first screen */
+  .featured {
+    display: grid;
+    gap: var(--s-3);
+    padding: var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--fg);
+    text-decoration: none;
+    transition:
+      border-color var(--dur) var(--ease-out),
+      background-color var(--dur) var(--ease-out);
+  }
+  .featured:hover,
+  .featured:focus-visible {
+    border-color: var(--fg);
+    background: var(--raise);
+  }
+  .f-title {
+    font-size: var(--t-2xl);
+    font-weight: 500;
+    line-height: var(--lh-snug);
+  }
+  .f-for {
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .f-for strong {
+    font-weight: 500;
+    color: var(--fg);
+  }
+  .f-stats {
+    display: grid;
+    gap: var(--s-3);
+    margin-block: var(--s-2);
+  }
+  .f-stat {
+    display: grid;
+    gap: 2px;
+    padding-left: var(--s-4);
+    border-left: 1px solid var(--muted);
+  }
+  .f-stat b {
+    font-size: var(--t-3xl);
+    font-weight: 500;
+    line-height: var(--lh-tight);
+    letter-spacing: var(--tracking-tight);
+  }
+  .f-stat small {
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .f-go {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: var(--t-sm);
+    font-weight: 500;
+  }
+  .f-go span {
+    transition: transform var(--dur) var(--ease-out);
+  }
+  .featured:hover .f-go span,
+  .featured:focus-visible .f-go span {
+    transform: translateX(4px);
+  }
+
+  /* The projects sit on a shaded band, like the project pages */
+  .band {
+    padding-block: var(--s-7) var(--s-8);
+    background: var(--surface);
+  }
+</style>

@@ -14,17 +14,22 @@ const projects = defineCollection({
   schema: z.object({
     /** Short name shown in the index, e.g. "Order Planner agent". */
     title: z.string(),
-    /** One-line outcome in plain English, shown under the title. */
-    outcome: z.string(),
+    /** One-line outcome in plain English, shown under the title. Not needed for `in-progress`. */
+    outcome: z.string().default(''),
     year: z.number().int().min(2015).max(2100),
-    type: z.enum(['Client', 'Interview task', 'University', 'Personal']),
-    /** Position in the index; lower comes first. */
+    type: z.enum(['Client', 'Interview task', 'University', 'School', 'Personal']),
+    /**
+     * Position on the home page and in the "Next project" chain; lower comes first.
+     * Each project has its own number (spaced by 10, so one can slot between two
+     * without renumbering the rest). The first live project is featured on the home page.
+     */
     order: z.number().int(),
     /**
      * live: has a page. coming-soon: listed but greyed out, no page.
-     * draft: not shown anywhere.
+     * in-progress: named under "Currently working on" on the home page, no page.
+     * draft: not shown anywhere (a project being built).
      */
-    status: z.enum(['live', 'coming-soon', 'draft']).default('draft'),
+    status: z.enum(['live', 'coming-soon', 'in-progress', 'draft']).default('draft'),
     /** Home page: the headline number shown on the project's row, e.g. { value: "~10 hrs", label: "of admin saved a week" }. */
     stat: z.object({ value: z.string(), label: z.string() }).optional(),
     /**
@@ -68,12 +73,13 @@ const projects = defineCollection({
       })
       .optional(),
     /**
-     * Project page: the interactive demo shown first, picked by name from
-     * src/components/demos/ (see src/pages/work/[slug].astro).
+     * Project page: the interactive demo, picked by folder name: `kind: my-demo` uses
+     * src/components/demos/my-demo/index.ts (see src/lib/registry.ts). The build stops
+     * if the folder is missing.
      */
     demo: z
       .object({
-        kind: z.enum(['agent-replay', 'po-ai', 'translation']),
+        kind: z.string(),
         title: z.string(),
         /** One or two plain sentences above the demo saying what to do and what it is. */
         caption: z.string(),
@@ -83,15 +89,18 @@ const projects = defineCollection({
     note: z.string().optional(),
     /**
      * Optional animated preview shown beside the index on hover.
-     * `kind` picks one of the components in src/components/previews/.
+     * `kind` is a file name in src/components/previews/ (without .astro).
      */
     preview: z
       .object({
-        kind: z.enum(['po', 'agent-log', 'attention']),
+        kind: z.string(),
         /** One plain sentence under the preview saying what it shows. */
         caption: z.string(),
       })
       .optional(),
+  }).refine((p) => p.status === 'in-progress' || p.status === 'draft' || p.outcome.length > 0, {
+    message: 'A listed project needs an `outcome` line (only in-progress and draft projects may leave it out).',
+    path: ['outcome'],
   }),
 });
 

@@ -3,8 +3,12 @@
  * and email apps show when someone shares a link to the site.
  * One for the home page and one per live project, saved to public/social/.
  *
- * Run after changing a project's title or outcome line:
- *   node scripts/social-cards.mjs
+ * Run after changing a project's title, outcome line or stats:
+ *   node scripts/social-cards.mjs              (every picture)
+ *   node scripts/social-cards.mjs my-project   (only that project's picture, named by
+ *                                               its file name; use this when adding a project)
+ * The page's picture address carries a fingerprint of the file (BaseLayout), so there is
+ * nothing to bump by hand afterwards.
  * Needs Playwright with Chromium (pre-installed in Claude's cloud sessions).
  * The PNGs are committed, so the normal build doesn't need a browser.
  */
@@ -102,6 +106,14 @@ for (const name of readdirSync(dir)) {
     line: p.outcome,
     stats: stats(join(dir, name)),
   });
+}
+
+// Only the pictures named on the command line, if any (e.g. `home` or a project's file name).
+const only = process.argv.slice(2);
+if (only.length) {
+  const unknown = only.filter((f) => !cards.some((c) => c.file === f));
+  if (unknown.length) throw new Error(`No live project or page called: ${unknown.join(', ')}`);
+  cards.splice(0, cards.length, ...cards.filter((c) => only.includes(c.file)));
 }
 
 const tmp = mkdtempSync(join(tmpdir(), 'social-'));

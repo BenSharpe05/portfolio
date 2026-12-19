@@ -12,8 +12,8 @@
  *  5. Behind band (full width, shaded): "Behind the project" and the small note.
  *  6. Next project.
  * A project without a demo skips 2 and 3. Adding a project = adding a content file;
- * adding a new kind of demo = an overview and a demo component in src/components/demos/
- * plus one line in DEMOS below.
+ * its demo lives in its own folder, src/components/demos/<kind>/ (see src/lib/registry.ts),
+ * so nothing here changes. How to add one: docs/adding-a-project.md.
  */
 import type { GetStaticPaths } from 'astro';
 import { getCollection, render, type CollectionEntry } from 'astro:content';
@@ -22,12 +22,7 @@ import Button from '@components/Button.astro';
 import Chip from '@components/Chip.astro';
 import MyPart from '@components/project/MyPart.astro';
 import HowBuilt from '@components/project/HowBuilt.astro';
-import AgentReplay from '@components/demos/AgentReplay.astro';
-import OrderPlannerConcept from '@components/demos/OrderPlannerConcept.astro';
-import PurchaseOrderAI from '@components/demos/collinson/PurchaseOrderAI.astro';
-import SystemOverview from '@components/demos/collinson/SystemOverview.astro';
-import Translation from '@components/demos/translation/Translation.astro';
-import ModelsOverview from '@components/demos/translation/ModelsOverview.astro';
+import { demoFor } from '../../lib/registry';
 
 export const getStaticPaths = (async () => {
   const live = (await getCollection('projects', ({ data }) => data.status === 'live')).sort(
@@ -44,17 +39,10 @@ interface Props {
   next: CollectionEntry<'projects'> | undefined;
 }
 
-/** Each kind of demo: its overview (on the shaded band) and the demo itself. */
-const DEMOS = {
-  'agent-replay': { Overview: OrderPlannerConcept, Demo: AgentReplay },
-  'po-ai': { Overview: SystemOverview, Demo: PurchaseOrderAI },
-  translation: { Overview: ModelsOverview, Demo: Translation },
-} as const;
-
 const { project, next } = Astro.props;
 const { data } = project;
 const { Content } = await render(project);
-const parts = data.demo ? DEMOS[data.demo.kind] : undefined;
+const parts = data.demo ? demoFor(data.demo.kind, project.id) : undefined;
 ---
 
 <BaseLayout title={data.title} description={`${data.title}: ${data.outcome}.`} image={`/social/${project.id}.png`}>

@@ -8,9 +8,7 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 import Button from '@components/Button.astro';
 import Chip from '@components/Chip.astro';
 import CvEntry from '@components/CvEntry.astro';
-import PoPreview from '@components/previews/PoPreview.astro';
-import AgentLogPreview from '@components/previews/AgentLogPreview.astro';
-import AttentionPreview from '@components/previews/AttentionPreview.astro';
+import { PREVIEWS } from '../lib/registry';
 
 const colours = [
   { name: '--bg', hex: '#0c0e11', use: 'Page background' },
@@ -155,9 +153,13 @@ const spaces = ['--s-1', '--s-2', '--s-3', '--s-4', '--s-5', '--s-6', '--s-7', '
         Markdown file. Data is invented. With reduced motion each shows its finished state.
       </p>
       <div class="row previews">
-        <div class="panel" aria-hidden="true"><PoPreview /></div>
-        <div class="panel" aria-hidden="true"><AgentLogPreview /></div>
-        <div class="panel" aria-hidden="true"><AttentionPreview /></div>
+        {
+          Object.values(PREVIEWS).map((Preview) => (
+            <div class="panel" aria-hidden="true">
+              <Preview />
+            </div>
+          ))
+        }
       </div>
       <CvEntry
         e={{
